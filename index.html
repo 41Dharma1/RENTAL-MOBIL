@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RMO (RENTAL MOBIL ONLINE) — Order & Line Schedule</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+  <!-- GERBANG LOGIN TERENKRIPSI -->
+  <div id="authGate" class="min-h-[100dvh] flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5">
+      <div class="text-center border-b border-slate-800 pb-4">
+        <div class="inline-flex items-center justify-center w-14 h-12 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 font-extrabold text-base mb-2">
+          RMO
+        </div>
+        <h1 class="text-lg font-bold text-white">RMO (RENTAL MOBIL ONLINE)</h1>
+        <p class="text-xs text-slate-400 mt-1">Sistem Manajemen Order & Line Schedule Armada</p>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div id="loginAlert" class="hidden"></div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Username</label>
+          <input id="loginUsername" type="text" required placeholder="Masukkan username"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" required placeholder="Masukkan password"
+              class="w-full px-3.5 py-2.5 pr-16 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            <button type="button" onclick="togglePassVisibility('loginPassword', this)"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 hover:text-white px-2 py-1">
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white transition">
+          Masuk ke Sistem RMO
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="appShell" class="hidden min-h-[100dvh] flex flex-col">
+    <!-- HEADER RESPONSIF -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-extrabold text-xs text-white shrink-0">
+          RMO
+        </div>
+        <div>
+          <h2 class="font-bold text-sm text-white leading-tight">RMO (RENTAL MOBIL ONLINE)</h2>
+          <p class="text-[11px] text-emerald-400 font-medium">
+            <span id="headerUserName">-</span> • <span id="headerUserRole">-</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="nav-planning" onclick="switchMainView('planning')">Line Schedule</button>
+        <button id="nav-dashboard" onclick="switchMainView('dashboard')">Rekapan Dashboard</button>
+        <!-- Khusus Master Aplikasi (Otomatis hilang saat login Admin) -->
+        <button id="nav-accounts" onclick="switchMainView('accounts')" style="display:none;">Database Akun</button>
+        <button onclick="handleLogout()"
+          class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold">
+          Keluar
+        </button>
+      </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 w-full max-w-[100vw] mx-auto p-3 sm:p-5 space-y-4">
+
+      <!-- VIEW 1: MENU PLANNING / LINE SCHEDULE -->
+      <section id="view-planning" class="space-y-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openAddScheduleModal()"
+              class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow">
+              + Tambah Jadwal
+            </button>
+            <button id="btnAddUnit" onclick="openAddUnitModal()"
+              class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+              + Tambah Unit Mobil
+            </button>
+            <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
+              Import Excel (.xlsx)
+              <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importScheduleExcel(event)" />
+            </label>
+            <button onclick="exportScheduleExcel()"
+              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+              Export Excel (.xlsx)
+            </button>
+          </div>
+
+          <!-- NAVIGASI TANGGAL & PENCARIAN -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input id="searchUnitInput" type="text" oninput="renderLineSchedule()" placeholder="Cari mobil / plat..."
+              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-36 sm:w-44" />
+            <button onclick="shiftScheduleDays(-7)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">« 7H</button>
+            <button onclick="shiftScheduleDays(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">‹</button>
+            <input id="jumpDateInput" type="date" onchange="setScheduleStartDate(this.value); renderLineSchedule();"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button onclick="jumpToToday()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/30 text-indigo-300 text-xs font-semibold">Hari Ini</button>
+            <button onclick="shiftScheduleDays(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">›</button>
+            <button onclick="shiftScheduleDays(7)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">7H »</button>
+          </div>
+        </div>
+
+        <!-- TABEL LINE SCHEDULE -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="schedule-wrapper">
+            <table class="schedule-table">
+              <thead id="scheduleTableHead"></thead>
+              <tbody id="scheduleTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: REKAPAN DASHBOARD -->
+      <section id="view-dashboard" class="hidden space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Total Unit Mobil</div>
+            <div id="statTotalUnits" class="text-2xl font-extrabold text-white mt-1">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-amber-400">Sedang Dipakai / Kontrak</div>
+            <div id="statDipakai" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-sky-400">Preorder Hari Ini</div>
+            <div id="statPreorder" class="text-2xl font-extrabold text-sky-300 mt-1">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-emerald-400">Tersedia Hari Ini</div>
+            <div id="statTersedia" class="text-2xl font-extrabold text-emerald-300 mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="font-bold text-sm text-white">Daftar Unit Mobil & Status Hari Ini</h3>
+            <button id="btnClearUnits" onclick="clearAllUnits()"
+              class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold">
+              Kosongkan Semua Unit
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
+                <tr>
+                  <th class="px-4 py-3">Unit Mobil</th>
+                  <th class="px-4 py-3">Plat Nomor</th>
+                  <th class="px-4 py-3">Kategori</th>
+                  <th class="px-4 py-3">Status Hari Ini</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardScheduleBody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DATABASE AKUN (KHUSUS MASTER APLIKASI) -->
+      <section id="view-accounts" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-sm text-white">Generator Hash Akun Baru (SHA-256)</h3>
+          <form onsubmit="generateEncryptedAccountSnippet(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="accFullname" type="text" required placeholder="Nama Lengkap" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <input id="accUsername" type="text" required placeholder="Username" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <input id="accPassword" type="password" required placeholder="Password" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <div class="flex gap-2">
+              <select id="accRole" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                <option value="Admin">Admin</option>
+                <option value="Master Aplikasi">Master Aplikasi</option>
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">Enkripsi</button>
+            </div>
+          </form>
+          <div id="generatedHashBox" class="hidden">
+            <textarea id="generatedHashOutput" rows="5" readonly class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs text-emerald-400"></textarea>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800 font-bold text-sm text-white">Akun Terdaftar (Auth/credentials.js)</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
+                <tr>
+                  <th class="px-4 py-3">ID</th>
+                  <th class="px-4 py-3">Nama</th>
+                  <th class="px-4 py-3">Role</th>
+                  <th class="px-4 py-3">Hash Username</th>
+                  <th class="px-4 py-3">Hash Password</th>
+                </tr>
+              </thead>
+              <tbody id="accountsTableBody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: TAMBAH JADWAL BARU -->
+  <div id="addScheduleModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-sm text-white">Tambah Jadwal Sewa Mobil</h3>
+        <button onclick="closeAddScheduleModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <form onsubmit="submitNewSchedule(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 mb-1">Pilih Unit Mobil</label>
+          <select id="schedUnitId" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1">Tanggal Mulai</label>
+            <input id="schedStartDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Tanggal Selesai</label>
+            <input id="schedEndDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">Nama Penyewa / Keterangan</label>
+          <input id="schedCustomer" type="text" required placeholder="Contoh: Budi Santoso / Kontrak PT"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1">Status Jadwal</label>
+            <select id="schedStatus" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="Preorder">Preorder</option>
+              <option value="Dipakai">Dipakai</option>
+              <option value="Kontrak">Kontrak</option>
+              <option value="Bengkel">Bengkel / OFF</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Kode PIC</label>
+            <select id="schedPic" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="Q">(Q)</option>
+              <option value="T">(T)</option>
+              <option value="G">(G)</option>
+              <option value="A">(A)</option>
+              <option value="R">(R)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1">Durasi</label>
+            <select id="schedDuration" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="Full Day">Full Day</option>
+              <option value="1/2 Hari">1/2 Hari</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Layanan</label>
+            <select id="schedDriver" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="Lepas Kunci">Lepas Kunci</option>
+              <option value="+ Driver">+ Driver</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddScheduleModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: KELOLA / RESCHEDULE / CANCEL JADWAL -->
+  <div id="manageScheduleModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="font-bold text-sm text-white">Kelola / Reschedule Jadwal</h3>
+          <p id="editSchedInfo" class="text-[11px] text-indigo-400"></p>
+        </div>
+        <button onclick="closeManageScheduleModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <form onsubmit="saveEditedSchedule(event)" class="space-y-3 text-xs">
+        <input id="editSchedUnitId" type="hidden" />
+        <input id="editSchedOldDate" type="hidden" />
+        <div>
+          <label class="block text-slate-300 mb-1">Nama Penyewa / Keterangan</label>
+          <input id="editSchedCustomer" type="text" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 mb-1">Pindah ke Tanggal (Reschedule)</label>
+            <input id="editSchedNewDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Ubah Status</label>
+            <select id="editSchedStatus" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="Preorder">Preorder</option>
+              <option value="Dipakai">Dipakai</option>
+              <option value="Kontrak">Kontrak</option>
+              <option value="Bengkel">Bengkel / OFF</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          <button type="button" onclick="cancelSelectedSchedule()"
+            class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white font-semibold">
+            Cancel Jadwal
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeManageScheduleModal()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300">Tutup</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Simpan Perubahan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: TAMBAH UNIT MOBIL (TANPA MOTOR) -->
+  <div id="addUnitModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-sm text-white">Tambah Unit Mobil Baru</h3>
+        <button onclick="closeAddUnitModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <form onsubmit="submitNewUnitMobil(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 mb-1">Nama Unit Mobil</label>
+          <input id="unitNameInput" type="text" required placeholder="Contoh: Q - Reborn FL AT HCN"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">Plat Nomor</label>
+          <input id="unitPlateInput" type="text" placeholder="Contoh: H 1234 AB"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-300 mb-1">Kategori Mobil</label>
+          <select id="unitCategoryInput" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
+            <option value="MPV INNOVA">MPV INNOVA</option>
+            <option value="MPV STANDAR">MPV STANDAR (Avanza / Xpander / Ertiga)</option>
+            <option value="HIACE / MINIBUS">HIACE / MINIBUS</option>
+            <option value="SUV PREMIUM">SUV PREMIUM (Pajero / Fortuner)</option>
+            <option value="ARMADA MOBIL">ARMADA MOBIL LAINNYA</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddUnitModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Simpan Unit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POP-UP TOAST NOTIFIKASI -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+  <!-- URUTAN LOAD SCRIPT WAJIB -->
+  <script src="./Auth/credentials.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/planning.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

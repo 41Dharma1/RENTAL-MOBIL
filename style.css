@@ -1,0 +1,122 @@
+:root {
+  --cell-w: clamp(104px, 9.5vw, 142px);
+  --cell-h: clamp(42px, 4.8vh, 52px);
+  --sticky-w: clamp(145px, 24vw, 225px);
+}
+
+html {
+  font-size: clamp(13px, 0.95vw + 10px, 16px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.schedule-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: calc(100dvh - 210px);
+  -webkit-overflow-scrolling: touch;
+}
+
+.schedule-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+}
+
+.schedule-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  width: var(--sticky-w);
+  min-width: var(--sticky-w);
+  max-width: var(--sticky-w);
+  background-color: #0f172a;
+  border-right: 1px solid #1e293b;
+  border-bottom: 1px solid #1e293b;
+}
+
+.schedule-date-header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  width: var(--cell-w);
+  min-width: var(--cell-w);
+  max-width: var(--cell-w);
+  height: 46px;
+  background-color: #020617;
+  border-bottom: 1px solid #1e293b;
+  border-right: 1px solid #1e293b;
+}
+
+.schedule-corner-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: var(--sticky-w);
+  min-width: var(--sticky-w);
+  max-width: var(--sticky-w);
+  background-color: #020617;
+  border-bottom: 1px solid #1e293b;
+  border-right: 1px solid #1e293b;
+}
+
+.schedule-rect-cell {
+  width: var(--cell-w);
+  min-width: var(--cell-w);
+  max-width: var(--cell-w);
+  height: var(--cell-h);
+  border-bottom: 1px solid #1e293b;
+  border-right: 1px solid #1e293b;
+  padding: 3px;
+  vertical-align: middle;
+}
+
+.schedule-rect-box {
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  overflow: hidden;
+  cursor: pointer;
+  transition: filter 0.12s ease, transform 0.12s ease;
+}
+
+.schedule-rect-box:hover {
+  filter: brightness(1.15);
+  transform: scale(0.985);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --cell-w: 98px;
+    --cell-h: 44px;
+    --sticky-w: 132px;
+  }
+  .schedule-wrapper {
+    max-height: calc(100dvh - 190px);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #020617;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
