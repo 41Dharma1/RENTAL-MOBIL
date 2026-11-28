@@ -1,5 +1,5 @@
 // =========================================================================
-// 1. MESIN ENKRIPSI SHA-256 & GABUNGAN AKUN (Auth/credentials.js + REGISTRASI)
+// 1. MESIN ENKRIPSI SHA-256 & GABUNGAN AKUN (1 MASTER SEKALI + ADMIN)
 // =========================================================================
 const LOCAL_HASH_USERS_KEY = "rmo_registered_hashes_v1";
 
@@ -22,6 +22,10 @@ function getCombinedEncryptedUsers() {
   return [...baseUsers, ...localUsers];
 }
 
+function hasExistingMasterAccount() {
+  return getCombinedEncryptedUsers().some(u => u.role === "Master Aplikasi");
+}
+
 async function verifyEncryptedCredential(username, password) {
   const uHash = await sha256Text(username.toLowerCase());
   const pHash = await sha256Text(password);
@@ -31,15 +35,30 @@ async function verifyEncryptedCredential(username, password) {
 }
 
 // =========================================================================
-// 2. TAB SWITCHER LOGIN VS REGISTRASI
+// 2. KONTROL GERBANG MASUK (MASTER SEKALI SAJA vs LOGIN & REGISTRASI ADMIN)
 // =========================================================================
+function refreshAuthGateState() {
+  const masterExists = hasExistingMasterAccount();
+  const masterOnceForm = document.getElementById("formMasterOnce");
+  const standardBox    = document.getElementById("standardAuthBox");
+  const subtitle       = document.getElementById("authSubtitle");
+
+  if (masterOnceForm) masterOnceForm.classList.toggle("hidden", masterExists);
+  if (standardBox) standardBox.classList.toggle("hidden", !masterExists);
+  if (subtitle) {
+    subtitle.textContent = masterExists
+      ? "Masuk atau Registrasi akun Admin"
+      : "Aktivasi Satu Kali: Buat 1 akun Master Admin";
+  }
+}
+
 function switchAuthTab(tab) {
   const isLogin = tab === "login";
   document.getElementById("formLogin")?.classList.toggle("hidden", !isLogin);
   document.getElementById("formRegister")?.classList.toggle("hidden", isLogin);
 
   const loginBtn = document.getElementById("tabLoginBtn");
-  const regBtn = document.getElementById("tabRegBtn");
+  const regBtn   = document.getElementById("tabRegBtn");
   if (loginBtn && regBtn) {
     loginBtn.className = isLogin
       ? "py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow transition"
@@ -61,15 +80,66 @@ function showAuthAlert(elId, msg, type = "error") {
 }
 
 // =========================================================================
-// 3. HANDLER REGISTRASI AKUN BARU (TERENKRIPSI SHA-256)
+// 3. AKTIVASI MASTER ADMIN SEKALI SAJA (JIKA BELUM ADA MASTER)
+// =========================================================================
+async function handleMasterOnceSetup(event) {
+  event.preventDefault();
+  if (hasExistingMasterAccount()) {
+    refreshAuthGateState();
+    return;
+  }
+
+  const fullname = document.getElementById("masterOnceName").value.trim();
+  const username = document.getElementById("masterOnceUser").value.trim().toLowerCase();
+  const password = document.getElementById("masterOncePass").value;
+
+  const usernameHash = await sha256Text(username);
+  const passwordHash = await sha256Text(password);
+
+  const masterObj = {
+    id: "USR-001",
+    fullname,
+    usernameHash,
+    passwordHash,
+    role: "Master Aplikasi"
+  };
+
+  let savedLocal = [];
+  try {
+    const raw = typeof safeStorage !== "undefined"
+      ? safeStorage.get(LOCAL_HASH_USERS_KEY)
+      : localStorage.getItem(LOCAL_HASH_USERS_KEY);
+    savedLocal = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    savedLocal = [];
+  }
+  savedLocal.push(masterObj);
+
+  if (typeof safeStorage !== "undefined") {
+    safeStorage.set(LOCAL_HASH_USERS_KEY, JSON.stringify(savedLocal));
+  } else {
+    localStorage.setItem(LOCAL_HASH_USERS_KEY, JSON.stringify(savedLocal));
+  }
+
+  event.target.reset();
+  refreshAuthGateState();
+  switchAuthTab("login");
+  document.getElementById("loginUsername").value = username;
+  showAuthAlert("loginAlert", `Akun Master Admin "${fullname}" aktif. Pendaftaran Master kini dikunci permanen.`, "success");
+}
+
+// =========================================================================
+// 4. REGISTRASI AKUN BARU (DIKUNCI HANYA UNTUK PERAN ADMIN)
 // =========================================================================
 async function handleRegister(event) {
   event.preventDefault();
   const fullname = document.getElementById("regFullname").value.trim();
   const username = document.getElementById("regUsername").value.trim().toLowerCase();
-  const role     = document.getElementById("regRole").value;
   const password = document.getElementById("regPassword").value;
   const confirm  = document.getElementById("regPasswordConfirm").value;
+
+  // Peran dikunci mutlak hanya Admin
+  const role = "Admin";
 
   if (password !== confirm) {
     showAuthAlert("regAlert", "Konfirmasi password tidak cocok.");
@@ -77,15 +147,9 @@ async function handleRegister(event) {
   }
 
   const allUsers = getCombinedEncryptedUsers();
-  const masterCount = allUsers.filter(u => u.role === "Master Aplikasi").length;
-  const adminCount  = allUsers.filter(u => u.role === "Admin").length;
-
-  if (role === "Master Aplikasi" && masterCount >= 1) {
-    showAuthAlert("regAlert", "Kuota Master Aplikasi penuh (maksimal 1 Master). Silakan daftar sebagai Admin.");
-    return;
-  }
-  if (role === "Admin" && adminCount >= 4) {
-    showAuthAlert("regAlert", "Kuota Admin penuh (maksimal 4 Admin).");
+  const adminCount = allUsers.filter(u => u.role === "Admin").length;
+  if (adminCount >= 4) {
+    showAuthAlert("regAlert", "Kuota Admin sudah penuh (maksimal 4 akun Admin).");
     return;
   }
 
@@ -126,11 +190,11 @@ async function handleRegister(event) {
   event.target.reset();
   switchAuthTab("login");
   document.getElementById("loginUsername").value = username;
-  showAuthAlert("loginAlert", `Registrasi berhasil untuk ${fullname} (${role}). Silakan masuk.`, "success");
+  showAuthAlert("loginAlert", `Registrasi Admin berhasil untuk ${fullname}. Silakan masuk.`, "success");
 }
 
 // =========================================================================
-// 4. HANDLER LOGIN & AUTH GUARD (PEMISAHAN HAK AKSES MASTER VS ADMIN)
+// 5. HANDLER LOGIN & AUTH GUARD (PEMISAHAN HAK AKSES MASTER VS ADMIN)
 // =========================================================================
 async function handleLogin(event) {
   event.preventDefault();
@@ -139,7 +203,7 @@ async function handleLogin(event) {
 
   const matched = await verifyEncryptedCredential(usernameInput, passwordInput);
   if (!matched) {
-    showAuthAlert("loginAlert", "Username atau Password salah");
+    showAuthAlert("loginAlert", "Username atau Password salah ");
     return;
   }
 
@@ -165,7 +229,7 @@ async function handleLogin(event) {
 function checkAuthGuard() {
   const authGate = document.getElementById("authGate");
   const appShell = document.getElementById("appShell");
-  const sessKey = typeof SESSION_KEY !== "undefined" ? SESSION_KEY : "rmo_active_session_v1";
+  const sessKey  = typeof SESSION_KEY !== "undefined" ? SESSION_KEY : "rmo_active_session_v1";
 
   try {
     const sessRaw = sessionStorage.getItem(sessKey) ||
@@ -185,7 +249,7 @@ function checkAuthGuard() {
     const isMaster = validUser.role === "Master Aplikasi";
 
     // Bagian Admin: Database Akun dihilangkan sepenuhnya
-    const navAcc = document.getElementById("nav-accounts");
+    const navAcc  = document.getElementById("nav-accounts");
     const viewAcc = document.getElementById("view-accounts");
     if (navAcc) navAcc.style.display = isMaster ? "" : "none";
     if (viewAcc && !isMaster) viewAcc.classList.add("hidden");
@@ -203,6 +267,7 @@ function checkAuthGuard() {
     if (typeof currentUser !== "undefined") currentUser = null;
     appShell.classList.add("hidden");
     authGate.classList.remove("hidden");
+    refreshAuthGateState();
     switchAuthTab("login");
   }
 }
@@ -223,7 +288,7 @@ function togglePassVisibility(inputId, btn) {
 }
 
 // =========================================================================
-// 5. PANEL KHUSUS MASTER APLIKASI (GENERATOR HASH & DAFTAR AKUN)
+// 6. PANEL KHUSUS MASTER APLIKASI (HANYA BISA MEMBUAT HASH ADMIN)
 // =========================================================================
 async function generateEncryptedAccountSnippet(event) {
   event.preventDefault();
@@ -233,7 +298,7 @@ async function generateEncryptedAccountSnippet(event) {
   const fullname = document.getElementById("accFullname").value.trim();
   const username = document.getElementById("accUsername").value.trim().toLowerCase();
   const password = document.getElementById("accPassword").value;
-  const role     = document.getElementById("accRole").value;
+  const role     = "Admin"; // Master sudah terkunci hanya 1 akun
 
   const existing = getCombinedEncryptedUsers();
   const usernameHash = await sha256Text(username);
@@ -247,7 +312,7 @@ async function generateEncryptedAccountSnippet(event) {
     role
   };
 
-  const outBox = document.getElementById("generatedHashBox");
+  const outBox  = document.getElementById("generatedHashBox");
   const outText = document.getElementById("generatedHashOutput");
   if (outBox && outText) {
     outText.value = JSON.stringify(obj, null, 2);
@@ -256,7 +321,7 @@ async function generateEncryptedAccountSnippet(event) {
 }
 
 function clearLocalRegisteredUsers() {
-  if (!confirm("Hapus seluruh akun tambahan hasil registrasi lokal di browser ini?")) return;
+  if (!confirm("Hapus seluruh akun Admin tambahan hasil registrasi lokal di browser ini?")) return;
   if (typeof safeStorage !== "undefined") safeStorage.remove(LOCAL_HASH_USERS_KEY);
   localStorage.removeItem(LOCAL_HASH_USERS_KEY);
   renderAccountsTable();
