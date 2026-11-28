@@ -139,7 +139,7 @@ async function handleLogin(event) {
 
   const matched = await verifyEncryptedCredential(usernameInput, passwordInput);
   if (!matched) {
-    showAuthAlert("loginAlert", "Username atau Password salah (Hash SHA-256 tidak cocok).");
+    showAuthAlert("loginAlert", "Username atau Password salah");
     return;
   }
 
