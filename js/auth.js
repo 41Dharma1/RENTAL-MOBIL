@@ -1,158 +1,21 @@
+// =========================================================================
+// 1. MESIN ENKRIPSI SHA-256 & GABUNGAN AKUN (Auth/credentials.js + REGISTRASI)
+// =========================================================================
+const LOCAL_HASH_USERS_KEY = "rmo_registered_hashes_v1";
+
 async function sha256Text(str) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str.trim()));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function verifyEncryptedCredential(username, password) {
-  if (typeof GITHUB_ENCRYPTED_USERS === "undefined") return null;
-  const uHash = await sha256Text(username.toLowerCase());
-  const pHash = await sha256Text(password);
-  return GITHUB_ENCRYPTED_USERS.find(
-    u => u.usernameHash === uHash && u.passwordHash === pHash
-  ) || null;
-}
-
-function checkAuthGuard() {
-  const authGate = document.getElementById("authGate");
-  const appShell = document.getElementById("appShell");
-
-  try {
-    const sessRaw = sessionStorage.getItem(SESSION_KEY) || safeStorage.get(SESSION_KEY);
-    if (!sessRaw) throw new Error("No session");
-    const validUser = JSON.parse(sessRaw);
-    if (!validUser || !validUser.username) throw new Error("Invalid session");
-
-    currentUser = validUser;
-    authGate.classList.add("hidden");
-    appShell.classList.remove("hidden");
-
-    document.getElementById("headerUserName").textContent = currentUser.fullname;
-    document.getElementById("headerUserRole").textContent = currentUser.role;
-
-    const isMaster = currentUser.role === "Master Aplikasi";
-
-    // Bagian Admin: Database Akun dihilangkan sepenuhnya (tab navigasi + section view)
-    const navAcc = document.getElementById("nav-accounts");
-    const viewAcc = document.getElementById("view-accounts");
-    if (navAcc) navAcc.style.display = isMaster ? "" : "none";
-    if (viewAcc && !isMaster) viewAcc.classList.add("hidden");
-
-    // Tombol kelola master armada khusus Master Aplikasi
-    document.getElementById("btnAddUnit")?.classList.toggle("hidden", !isMaster);
-    document.getElementById("btnClearUnits")?.classList.toggle("hidden", !isMaster);
-
-    loadFleetDB();
-    loadLogsDB();
-    switchMainView("planning");
-    if (typeof renderAllViews === "function") renderAllViews();
-    if (isMaster) renderAccountsTable();
-  } catch (e) {
-    currentUser = null;
-    appShell.classList.add("hidden");
-    authGate.classList.remove("hidden");
-  }
-}
-
-async function handleLogin(event) {
-  event.preventDefault();
-  const usernameInput = document.getElementById("loginUsername").value.trim().toLowerCase();
-  const passwordInput = document.getElementById("loginPassword").value;
-  const alertBox = document.getElementById("loginAlert");
-
-  const matched = await verifyEncryptedCredential(usernameInput, passwordInput);
-  if (!matched) {
-    if (alertBox) {
-      alertBox.textContent = "Username atau Password salah (Hash SHA-256 tidak cocok).";
-      alertBox.className = "text-xs p-3 rounded-xl border bg-rose-500/15 border-rose-500/40 text-rose-200";
-      alertBox.classList.remove("hidden");
-    }
-    return;
-  }
-
-  const sessData = JSON.stringify({
-    id: matched.id,
-    fullname: matched.fullname,
-    username: usernameInput,
-    role: matched.role
-  });
-
-  try { sessionStorage.setItem(SESSION_KEY, sessData); } catch (e) {}
-  safeStorage.set(SESSION_KEY, sessData);
-
-  event.target.reset();
-  if (alertBox) alertBox.classList.add("hidden");
-  checkAuthGuard();
-  if (typeof pushToast === "function") {
-    pushToast("Login Berhasil", `Selamat datang, ${matched.fullname} (${matched.role}).`);
-  }
-}
-
-function handleLogout() {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-  safeStorage.remove(SESSION_KEY);
-  currentUser = null;
-  checkAuthGuard();
-}
-
-function togglePassVisibility(inputId, btn) {
-  const el = document.getElementById(inputId);
-  if (!el) return;
-  el.type = el.type === "password" ? "text" : "password";
-  btn.textContent = el.type === "password" ? "Lihat" : "Tutup";
-}
-
-async function generateEncryptedAccountSnippet(event) {
-  event.preventDefault();
-  if (!currentUser || currentUser.role !== "Master Aplikasi") return;
-
-  const fullname = document.getElementById("accFullname").value.trim();
-  const username = document.getElementById("accUsername").value.trim().toLowerCase();
-  const password = document.getElementById("accPassword").value;
-  const role     = document.getElementById("accRole").value;
-
-  const existing = typeof GITHUB_ENCRYPTED_USERS !== "undefined" ? GITHUB_ENCRYPTED_USERS : [];
-  const usernameHash = await sha256Text(username);
-  const passwordHash = await sha256Text(password);
-
-  const obj = {
-    id: `USR-00${existing.length + 1}`,
-    fullname,
-    usernameHash,
-    passwordHash,
-    role
-  };
-
-  const outBox = document.getElementById("generatedHashBox");
-  const outText = document.getElementById("generatedHashOutput");
-  if (outBox && outText) {
-    outText.value = JSON.stringify(obj, null, 2);
-    outBox.classList.remove("hidden");
-  }
-}
-
-function renderAccountsTable() {
-  if (!currentUser || currentUser.role !== "Master Aplikasi") return;
-  const tbody = document.getElementById("accountsTableBody");
-  if (!tbody) return;
-
-  const list = typeof GITHUB_ENCRYPTED_USERS !== "undefined" ? GITHUB_ENCRYPTED_USERS : [];
-  tbody.innerHTML = list.map(u => `
-    <tr class="hover:bg-slate-800/40">
-      <td class="px-4 py-2.5 font-mono text-indigo-400">${u.id}</td>
-      <td class="px-4 py-2.5 font-semibold text-white">${u.fullname}</td>
-      <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs">${u.role}</span></td>
-      <td class="px-4 py-2.5 font-mono text-[11px] text-slate-400">${u.usernameHash.slice(0, 18)}...</td>
-      <td class="px-4 py-2.5 font-mono text-[11px] text-emerald-400">${u.passwordHash.slice(0, 18)}...</td>
-    </tr>
-  `).join("");
-
-  const LOCAL_HASH_USERS_KEY = "rmo_registered_hashes_v1";
-
 function getCombinedEncryptedUsers() {
   const baseUsers = typeof GITHUB_ENCRYPTED_USERS !== "undefined" ? GITHUB_ENCRYPTED_USERS : [];
   let localUsers = [];
   try {
-    localUsers = JSON.parse(safeStorage.get(LOCAL_HASH_USERS_KEY) || "[]");
+    const raw = typeof safeStorage !== "undefined"
+      ? safeStorage.get(LOCAL_HASH_USERS_KEY)
+      : localStorage.getItem(LOCAL_HASH_USERS_KEY);
+    localUsers = raw ? JSON.parse(raw) : [];
   } catch (e) {
     localUsers = [];
   }
@@ -167,6 +30,9 @@ async function verifyEncryptedCredential(username, password) {
   ) || null;
 }
 
+// =========================================================================
+// 2. TAB SWITCHER LOGIN VS REGISTRASI
+// =========================================================================
 function switchAuthTab(tab) {
   const isLogin = tab === "login";
   document.getElementById("formLogin")?.classList.toggle("hidden", !isLogin);
@@ -176,14 +42,27 @@ function switchAuthTab(tab) {
   const regBtn = document.getElementById("tabRegBtn");
   if (loginBtn && regBtn) {
     loginBtn.className = isLogin
-      ? "py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white transition"
+      ? "py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow transition"
       : "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition";
     regBtn.className = !isLogin
-      ? "py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white transition"
+      ? "py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow transition"
       : "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition";
   }
 }
 
+function showAuthAlert(elId, msg, type = "error") {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.textContent = msg;
+  el.className = type === "success"
+    ? "text-xs p-3 rounded-xl border bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
+    : "text-xs p-3 rounded-xl border bg-rose-500/15 border-rose-500/40 text-rose-200";
+  el.classList.remove("hidden");
+}
+
+// =========================================================================
+// 3. HANDLER REGISTRASI AKUN BARU (TERENKRIPSI SHA-256)
+// =========================================================================
 async function handleRegister(event) {
   event.preventDefault();
   const fullname = document.getElementById("regFullname").value.trim();
@@ -191,23 +70,30 @@ async function handleRegister(event) {
   const role     = document.getElementById("regRole").value;
   const password = document.getElementById("regPassword").value;
   const confirm  = document.getElementById("regPasswordConfirm").value;
-  const regAlert = document.getElementById("regAlert");
 
   if (password !== confirm) {
-    regAlert.textContent = "Konfirmasi password tidak cocok.";
-    regAlert.className = "text-xs p-3 rounded-xl border bg-rose-500/15 border-rose-500/40 text-rose-200";
-    regAlert.classList.remove("hidden");
+    showAuthAlert("regAlert", "Konfirmasi password tidak cocok.");
+    return;
+  }
+
+  const allUsers = getCombinedEncryptedUsers();
+  const masterCount = allUsers.filter(u => u.role === "Master Aplikasi").length;
+  const adminCount  = allUsers.filter(u => u.role === "Admin").length;
+
+  if (role === "Master Aplikasi" && masterCount >= 1) {
+    showAuthAlert("regAlert", "Kuota Master Aplikasi penuh (maksimal 1 Master). Silakan daftar sebagai Admin.");
+    return;
+  }
+  if (role === "Admin" && adminCount >= 4) {
+    showAuthAlert("regAlert", "Kuota Admin penuh (maksimal 4 Admin).");
     return;
   }
 
   const usernameHash = await sha256Text(username);
   const passwordHash = await sha256Text(password);
-  const allUsers = getCombinedEncryptedUsers();
 
   if (allUsers.some(u => u.usernameHash === usernameHash)) {
-    regAlert.textContent = `Username "${username}" sudah terdaftar.`;
-    regAlert.className = "text-xs p-3 rounded-xl border bg-rose-500/15 border-rose-500/40 text-rose-200";
-    regAlert.classList.remove("hidden");
+    showAuthAlert("regAlert", `Username "${username}" sudah terdaftar.`);
     return;
   }
 
@@ -219,20 +105,175 @@ async function handleRegister(event) {
     role
   };
 
-  const savedLocal = JSON.parse(safeStorage.get(LOCAL_HASH_USERS_KEY) || "[]");
+  let savedLocal = [];
+  try {
+    const raw = typeof safeStorage !== "undefined"
+      ? safeStorage.get(LOCAL_HASH_USERS_KEY)
+      : localStorage.getItem(LOCAL_HASH_USERS_KEY);
+    savedLocal = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    savedLocal = [];
+  }
   savedLocal.push(newUser);
-  safeStorage.set(LOCAL_HASH_USERS_KEY, JSON.stringify(savedLocal));
 
-  regAlert.classList.add("hidden");
+  if (typeof safeStorage !== "undefined") {
+    safeStorage.set(LOCAL_HASH_USERS_KEY, JSON.stringify(savedLocal));
+  } else {
+    localStorage.setItem(LOCAL_HASH_USERS_KEY, JSON.stringify(savedLocal));
+  }
+
+  document.getElementById("regAlert")?.classList.add("hidden");
   event.target.reset();
   switchAuthTab("login");
   document.getElementById("loginUsername").value = username;
+  showAuthAlert("loginAlert", `Registrasi berhasil untuk ${fullname} (${role}). Silakan masuk.`, "success");
+}
 
-  const loginAlert = document.getElementById("loginAlert");
-  if (loginAlert) {
-    loginAlert.textContent = `Registrasi berhasil untuk ${fullname} (${role}). Silakan masuk dengan password Anda.`;
-    loginAlert.className = "text-xs p-3 rounded-xl border bg-emerald-500/15 border-emerald-500/40 text-emerald-200";
-    loginAlert.classList.remove("hidden");
+// =========================================================================
+// 4. HANDLER LOGIN & AUTH GUARD (PEMISAHAN HAK AKSES MASTER VS ADMIN)
+// =========================================================================
+async function handleLogin(event) {
+  event.preventDefault();
+  const usernameInput = document.getElementById("loginUsername").value.trim().toLowerCase();
+  const passwordInput = document.getElementById("loginPassword").value;
+
+  const matched = await verifyEncryptedCredential(usernameInput, passwordInput);
+  if (!matched) {
+    showAuthAlert("loginAlert", "Username atau Password salah (Hash SHA-256 tidak cocok).");
+    return;
+  }
+
+  const sessKey = typeof SESSION_KEY !== "undefined" ? SESSION_KEY : "rmo_active_session_v1";
+  const sessData = JSON.stringify({
+    id: matched.id,
+    fullname: matched.fullname,
+    username: usernameInput,
+    role: matched.role
+  });
+
+  try { sessionStorage.setItem(sessKey, sessData); } catch (e) {}
+  if (typeof safeStorage !== "undefined") safeStorage.set(sessKey, sessData);
+
+  event.target.reset();
+  document.getElementById("loginAlert")?.classList.add("hidden");
+  checkAuthGuard();
+  if (typeof pushToast === "function") {
+    pushToast("Login Berhasil", `Selamat datang, ${matched.fullname} (${matched.role}).`);
   }
 }
+
+function checkAuthGuard() {
+  const authGate = document.getElementById("authGate");
+  const appShell = document.getElementById("appShell");
+  const sessKey = typeof SESSION_KEY !== "undefined" ? SESSION_KEY : "rmo_active_session_v1";
+
+  try {
+    const sessRaw = sessionStorage.getItem(sessKey) ||
+      (typeof safeStorage !== "undefined" ? safeStorage.get(sessKey) : null);
+    if (!sessRaw) throw new Error("No session");
+
+    const validUser = JSON.parse(sessRaw);
+    if (!validUser || !validUser.username) throw new Error("Invalid session");
+
+    if (typeof currentUser !== "undefined") currentUser = validUser;
+    authGate.classList.add("hidden");
+    appShell.classList.remove("hidden");
+
+    document.getElementById("headerUserName").textContent = validUser.fullname;
+    document.getElementById("headerUserRole").textContent = validUser.role;
+
+    const isMaster = validUser.role === "Master Aplikasi";
+
+    // Bagian Admin: Database Akun dihilangkan sepenuhnya
+    const navAcc = document.getElementById("nav-accounts");
+    const viewAcc = document.getElementById("view-accounts");
+    if (navAcc) navAcc.style.display = isMaster ? "" : "none";
+    if (viewAcc && !isMaster) viewAcc.classList.add("hidden");
+
+    // Tombol kelola master unit armada khusus Master Aplikasi
+    document.getElementById("btnAddUnit")?.classList.toggle("hidden", !isMaster);
+    document.getElementById("btnClearUnits")?.classList.toggle("hidden", !isMaster);
+
+    if (typeof loadFleetDB === "function") loadFleetDB();
+    if (typeof loadLogsDB === "function") loadLogsDB();
+    if (typeof switchMainView === "function") switchMainView("planning");
+    if (typeof renderAllViews === "function") renderAllViews();
+    if (isMaster) renderAccountsTable();
+  } catch (e) {
+    if (typeof currentUser !== "undefined") currentUser = null;
+    appShell.classList.add("hidden");
+    authGate.classList.remove("hidden");
+    switchAuthTab("login");
+  }
+}
+
+function handleLogout() {
+  const sessKey = typeof SESSION_KEY !== "undefined" ? SESSION_KEY : "rmo_active_session_v1";
+  try { sessionStorage.removeItem(sessKey); } catch (e) {}
+  if (typeof safeStorage !== "undefined") safeStorage.remove(sessKey);
+  if (typeof currentUser !== "undefined") currentUser = null;
+  checkAuthGuard();
+}
+
+function togglePassVisibility(inputId, btn) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  el.type = el.type === "password" ? "text" : "password";
+  btn.textContent = el.type === "password" ? "Lihat" : "Tutup";
+}
+
+// =========================================================================
+// 5. PANEL KHUSUS MASTER APLIKASI (GENERATOR HASH & DAFTAR AKUN)
+// =========================================================================
+async function generateEncryptedAccountSnippet(event) {
+  event.preventDefault();
+  const validMaster = typeof currentUser !== "undefined" && currentUser?.role === "Master Aplikasi";
+  if (!validMaster) return;
+
+  const fullname = document.getElementById("accFullname").value.trim();
+  const username = document.getElementById("accUsername").value.trim().toLowerCase();
+  const password = document.getElementById("accPassword").value;
+  const role     = document.getElementById("accRole").value;
+
+  const existing = getCombinedEncryptedUsers();
+  const usernameHash = await sha256Text(username);
+  const passwordHash = await sha256Text(password);
+
+  const obj = {
+    id: `USR-${String(existing.length + 1).padStart(3, "0")}`,
+    fullname,
+    usernameHash,
+    passwordHash,
+    role
+  };
+
+  const outBox = document.getElementById("generatedHashBox");
+  const outText = document.getElementById("generatedHashOutput");
+  if (outBox && outText) {
+    outText.value = JSON.stringify(obj, null, 2);
+    outBox.classList.remove("hidden");
+  }
+}
+
+function clearLocalRegisteredUsers() {
+  if (!confirm("Hapus seluruh akun tambahan hasil registrasi lokal di browser ini?")) return;
+  if (typeof safeStorage !== "undefined") safeStorage.remove(LOCAL_HASH_USERS_KEY);
+  localStorage.removeItem(LOCAL_HASH_USERS_KEY);
+  renderAccountsTable();
+}
+
+function renderAccountsTable() {
+  const tbody = document.getElementById("accountsTableBody");
+  if (!tbody) return;
+
+  const list = getCombinedEncryptedUsers();
+  tbody.innerHTML = list.map(u => `
+    <tr class="hover:bg-slate-800/40">
+      <td class="px-4 py-2.5 font-mono text-indigo-400">${u.id}</td>
+      <td class="px-4 py-2.5 font-semibold text-white">${u.fullname}</td>
+      <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs">${u.role}</span></td>
+      <td class="px-4 py-2.5 font-mono text-[11px] text-slate-400">${u.usernameHash.slice(0, 18)}...</td>
+      <td class="px-4 py-2.5 font-mono text-[11px] text-emerald-400">${u.passwordHash.slice(0, 18)}...</td>
+    </tr>
+  `).join("");
 }
