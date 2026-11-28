@@ -332,6 +332,21 @@
 
       <!-- VIEW B: REKAPAN DASHBOARD -->
       <section id="view-dashboard" class="hidden space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-indigo-400">Periode Total Per Bulan:</span>
+            <input id="recapMonthInput" type="month" onchange="renderDashboard()"
+              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button onclick="syncRecapMonthWithSim()"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
+              Ikuti Tanggal Aktif
+            </button>
+          </div>
+          <div id="monthlySummaryText" class="text-xs text-slate-300 font-medium">
+            Total Order Bulan Ini: <strong id="monthlyOrderCount" class="text-amber-300">0</strong> • Total Hari Terjadwal Bulan Ini: <strong id="monthlyDaysCount" class="text-emerald-300">0 hari</strong>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
             <div class="text-xs text-slate-400">Total Armada</div>
@@ -354,8 +369,8 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
           <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-sm text-white">Rekapan Unit Armada & Jadwal Aktif</h3>
-              <p class="text-xs text-slate-400">Sinkron real-time dengan Menu Planning</p>
+              <h3 class="font-bold text-sm text-white">Rekapan Unit Armada & Total Per Bulan</h3>
+              <p class="text-xs text-slate-400">Sinkron real-time dengan Menu Planning & filter bulan</p>
             </div>
             <div class="flex items-center gap-2">
               <button id="btnClearUnits" onclick="clearAllUnits()"
@@ -451,22 +466,24 @@
             <input id="newEndDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-2">
-            <label class="block text-xs text-slate-300 mb-1">Nama Penyewa / Status Khusus</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Kategori</label>
+            <select id="newCategorySelect" onchange="populatePicByCategory(this.value)"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="ARMADA UTAMA">ARMADA UTAMA</option>
+              <option value="MOTOR">MOTOR</option>
+              <option value="MOBIL LUAR">MOBIL LUAR</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Nama Penyewa / Ket</label>
             <input id="newCustomerName" type="text" required placeholder="Contoh: Rizal / Kontrak PT / OFF"
               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
           </div>
           <div>
-            <label class="block text-xs text-slate-300 mb-1">PIC</label>
-            <select id="newPicCode" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-              <option value="(Q)">(Q)</option>
-              <option value="(T)">(T)</option>
-              <option value="(G)">(G)</option>
-              <option value="(A)">(A)</option>
-              <option value="(R)">(R)</option>
-              <option value="">-</option>
-            </select>
+            <label class="block text-xs text-slate-300 mb-1">PIC (Sesuai Kategori)</label>
+            <select id="newPicCode" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -636,12 +653,35 @@
 
   <script>
     // =========================================================================
-    // 1. DATABASE AWAL KOSONG & PENYIMPANAN AMAN
+    // 1. DATABASE AWAL KOSONG, PEMETAAN PIC PER KATEGORI & PENYIMPANAN AMAN
     // =========================================================================
     const GITHUB_ENCRYPTED_USERS = [];
     const LOCAL_HASH_USERS_KEY   = "rmo_registered_hashes_v1";
     const SESSION_KEY            = "rmo_active_session_v1";
     const FLEET_DB_KEY           = "pmj_fleet_schedule_v1";
+
+    // Daftar PIC berhubungan dengan kategori unit
+    const PIC_BY_CATEGORY = {
+      "ARMADA UTAMA": [
+        { value: "(Q)", label: "(Q) — Armada Utama" },
+        { value: "(T)", label: "(T) — Armada Utama" },
+        { value: "(G)", label: "(G) — Armada Utama" },
+        { value: "(A)", label: "(A) — Armada Utama" },
+        { value: "(R)", label: "(R) — Armada Utama" },
+        { value: "",    label: "- (Tanpa PIC)" }
+      ],
+      "MOTOR": [
+        { value: "(Q)", label: "(Q) — PIC Motor" },
+        { value: "(T)", label: "(T) — PIC Motor" },
+        { value: "",    label: "- (Tanpa PIC)" }
+      ],
+      "MOBIL LUAR": [
+        { value: "(T)", label: "(T) — Mobil Luar / Partner" },
+        { value: "(Q)", label: "(Q) — Mobil Luar / Partner" },
+        { value: "(G)", label: "(G) — Mobil Luar / Partner" },
+        { value: "",    label: "- (Tanpa PIC)" }
+      ]
+    };
 
     const memoryFallback = {};
     const safeStorage = {
@@ -708,6 +748,18 @@
       } catch (e) { return []; }
     }
     function saveFleetDB(list) { safeStorage.set(FLEET_DB_KEY, JSON.stringify(list)); }
+
+    function populatePicByCategory(category, selectedPic = null) {
+      const sel = document.getElementById("newPicCode");
+      if (!sel) return;
+      const list = PIC_BY_CATEGORY[category] || PIC_BY_CATEGORY["ARMADA UTAMA"];
+      sel.innerHTML = list.map(item => `<option value="${item.value}">${item.label}</option>`).join("");
+      if (selectedPic !== null && list.some(i => i.value === selectedPic)) {
+        sel.value = selectedPic;
+      } else {
+        sel.value = list[0]?.value ?? "";
+      }
+    }
 
     // =========================================================================
     // 2. KONTROL GERBANG MASUK & PENDAFTARAN MASTER SEKALI
@@ -895,6 +947,7 @@
         document.getElementById("btnClearUnits").classList.toggle("hidden", !isMaster);
 
         fleetData = getFleetDB();
+        syncRecapMonthWithSim();
         switchMainView("planning");
         initClockAndStream();
         renderDashboard();
@@ -1136,6 +1189,11 @@
     }
     function getSimTodayIso() { return toIsoLocal(getSimNow()); }
 
+    function syncRecapMonthWithSim() {
+      const mInput = document.getElementById("recapMonthInput");
+      if (mInput) mInput.value = getSimTodayIso().slice(0, 7);
+    }
+
     function initClockAndStream() {
       const simInput = document.getElementById("simDateInput");
       if (simInput) simInput.value = getSimTodayIso();
@@ -1186,6 +1244,7 @@
       simOffsetDays += delta;
       const nextIso = getSimTodayIso();
       document.getElementById("simDateInput").value = nextIso;
+      syncRecapMonthWithSim();
       renderTimelineStream();
       renderDashboard();
       pushToast("Perubahan Waktu Simulasi", `${prevIso} → ${nextIso}`);
@@ -1196,6 +1255,7 @@
       const prevIso = getSimTodayIso();
       const baseMid = new Date(BASE_LIVE_DATE.getFullYear(), BASE_LIVE_DATE.getMonth(), BASE_LIVE_DATE.getDate());
       simOffsetDays = Math.round((parseIsoLocal(iso) - baseMid) / 86400000);
+      syncRecapMonthWithSim();
       renderTimelineStream();
       renderDashboard();
       pushToast("Tanggal Aktif Diubah", `${prevIso} → ${iso}`);
@@ -1204,6 +1264,7 @@
     function resetSimToday() {
       simOffsetDays = 0;
       document.getElementById("simDateInput").value = getSimTodayIso();
+      syncRecapMonthWithSim();
       renderTimelineStream();
       renderDashboard();
     }
@@ -1260,6 +1321,26 @@
         blocks.push({ startDate: dateIso, endDate: dateIso, daysCount: 1, raw });
       }
       return blocks;
+    }
+
+    function getMonthlyUnitStats(unitObj, yearMonth) {
+      if (!yearMonth) return { orders: 0, days: 0 };
+      const monthDates = Object.entries(unitObj.sched)
+        .filter(([d, val]) => d.startsWith(yearMonth) && val && !val.toLowerCase().includes("kancel"))
+        .map(([d]) => d)
+        .sort();
+      if (monthDates.length === 0) return { orders: 0, days: 0 };
+
+      let orders = 1;
+      for (let i = 1; i < monthDates.length; i++) {
+        const prevDate = parseIsoLocal(monthDates[i - 1]);
+        prevDate.setDate(prevDate.getDate() + 1);
+        const sameText = unitObj.sched[monthDates[i]] === unitObj.sched[monthDates[i - 1]];
+        if (!(toIsoLocal(prevDate) === monthDates[i] && sameText)) {
+          orders++;
+        }
+      }
+      return { orders, days: monthDates.length };
     }
 
     function renderTimelineStream() {
@@ -1353,9 +1434,11 @@
       const u = fleetData.find(x => x.id === unitId);
       activeSlotContext = { unitId, date: dateStr };
       document.getElementById("slotModalTitle").textContent = `Jalur Kosong: ${u.name}`;
-      document.getElementById("slotModalSubtitle").textContent = `Tanggal diklik: ${dateStr}`;
+      document.getElementById("slotModalSubtitle").textContent = `Kategori: ${u.category} • Tanggal: ${dateStr}`;
       document.getElementById("newStartDate").value = dateStr;
       document.getElementById("newEndDate").value = dateStr;
+      document.getElementById("newCategorySelect").value = u.category;
+      populatePicByCategory(u.category);
       document.getElementById("reschedTargetStart").value = dateStr;
       document.getElementById("reschedTargetEnd").value = dateStr;
       const sel = document.getElementById("reschedSourceSelect");
@@ -1455,7 +1538,7 @@
     }
 
     // =========================================================================
-    // 6. DASHBOARD REKAPAN & MANAJEMEN UNIT ARMADA
+    // 6. DASHBOARD REKAPAN, TOTAL PER BULAN & MANAJEMEN UNIT ARMADA
     // =========================================================================
     function switchMainView(view) {
       if (view === "accounts" && (!currentUser || currentUser.role !== "Master Aplikasi")) {
@@ -1474,43 +1557,61 @@
     }
 
     function renderDashboard() {
-      const simTodayIso = getSimTodayIso(), isMaster = currentUser && currentUser.role === "Master Aplikasi";
-      let booked = 0, avail = 0, maint = 0;
+      const simTodayIso = getSimTodayIso();
+      const isMaster = currentUser && currentUser.role === "Master Aplikasi";
+      const monthInput = document.getElementById("recapMonthInput");
+      const selectedMonth = (monthInput && monthInput.value) ? monthInput.value : simTodayIso.slice(0, 7);
+
+      let booked = 0, avail = 0, maint = 0, totalMonthOrders = 0, totalMonthDays = 0;
       const wrapper = document.getElementById("dashboardTableWrapper");
+
       if (fleetData.length === 0) {
         document.getElementById("kpiTotal").textContent = "0";
         document.getElementById("kpiBooked").textContent = "0";
         document.getElementById("kpiAvailable").textContent = "0";
         document.getElementById("kpiMaintenance").textContent = "0";
+        document.getElementById("monthlyOrderCount").textContent = "0";
+        document.getElementById("monthlyDaysCount").textContent = "0 hari";
         wrapper.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Belum ada unit armada yang didaftarkan.</div>`;
         return;
       }
+
       let rowsHtml = "";
       fleetData.forEach(u => {
         const todaySt = classifyScheduleRealTime(u.sched[simTodayIso] || "", simTodayIso, simTodayIso, simTodayIso);
         if (todaySt.code === "AVAILABLE") avail++;
         else if (todaySt.code === "MAINTENANCE") maint++;
         else booked++;
+
+        const mStats = getMonthlyUnitStats(u, selectedMonth);
+        totalMonthOrders += mStats.orders;
+        totalMonthDays += mStats.days;
+
         const blocks = buildContinuousBlocks(u);
         const activeSummary = blocks.length
           ? blocks.map(b => `${b.startDate.slice(5)} s/d ${b.endDate.slice(5)}: ${b.raw}`).join(" | ")
           : "Belum ada jadwal";
+
         rowsHtml += `<tr>
           <td class="px-4 py-2.5 font-mono text-slate-400">${u.id}</td>
           <td class="px-4 py-2.5 font-semibold text-white">${u.name}</td>
           <td class="px-4 py-2.5">${u.category}</td>
           <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-slate-800 text-indigo-300">${todaySt.badge}</span></td>
-          <td class="px-4 py-2.5 text-amber-300 font-semibold">${blocks.length} order</td>
+          <td class="px-4 py-2.5 text-amber-300 font-semibold">${mStats.orders} order (${mStats.days} hr)</td>
           <td class="px-4 py-2.5 text-slate-300 truncate max-w-xs">${activeSummary}</td>
           <td class="px-4 py-2.5 text-right space-x-1">${isMaster ? `<button onclick="openUnitModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px]">Edit</button> <button onclick="deleteUnit('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px]">Hapus</button>` : "-"}</td>
         </tr>`;
       });
+
       document.getElementById("kpiTotal").textContent = fleetData.length;
       document.getElementById("kpiBooked").textContent = booked;
       document.getElementById("kpiAvailable").textContent = avail;
       document.getElementById("kpiMaintenance").textContent = maint;
+      document.getElementById("monthlyOrderCount").textContent = totalMonthOrders;
+      document.getElementById("monthlyDaysCount").textContent = `${totalMonthDays} hari`;
+
       wrapper.innerHTML = `<table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
-        <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Unit Armada</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Status Hari Ini</th><th class="px-4 py-3">Total Order</th><th class="px-4 py-3">Rincian Jadwal</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+        <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Unit Armada</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Status Hari Ini</th><th class="px-4 py-3">Total Bulan (${selectedMonth})</th><th class="px-4 py-3">Rincian Jadwal</th><th class="px-4 py-3 text-right">Aksi</th></tr>
         </thead><tbody class="divide-y divide-slate-800">${rowsHtml}</tbody></table>`;
     }
 
