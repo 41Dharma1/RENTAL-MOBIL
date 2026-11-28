@@ -3,63 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RMO (RENTAL MOBIL ONLINE) — Sistem Order & Line Schedule</title>
+  <title>PMJ 2026 — Sistem Order & Jadwal Rental Mobil</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .stream-sticky-unit {
+      position: sticky;
+      left: 0;
+      z-index: 25;
+      width: 225px;
+      min-width: 225px;
+      max-width: 225px;
+      background-color: #0f172a;
+      border-right: 1px solid #1e293b;
+    }
+    .stream-header-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: #020617;
+      border-bottom: 1px solid #1e293b;
+    }
+    .stream-track-lane {
+      position: relative;
+      height: 54px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.35) 0%, rgba(30, 41, 59, 0.25) 50%, rgba(15, 23, 42, 0.35) 100%);
+      transition: background-color 0.15s ease;
+    }
+    .stream-track-lane:hover { background-color: rgba(16, 185, 129, 0.06); }
+    .stream-capsule {
+      position: absolute;
+      top: 7px;
+      height: 40px;
+      border-radius: 9999px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .stream-capsule:hover { filter: brightness(1.15); transform: translateY(-1px); z-index: 15; }
+    .stream-now-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background-color: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
+      pointer-events: none;
+      z-index: 12;
+    }
+    .cursor-grabbing { cursor: grabbing !important; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #020617; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
 
-  <!-- =========================================================
-       1. GERBANG AUTENTIKASI (MASTER SEKALI + REGISTRASI ADMIN)
-       ========================================================= -->
-  <div id="authGate" class="min-h-[100dvh] flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black">
-    <div class="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur">
-      <!-- Header Brand -->
+  <!-- =====================================================================
+       1. GERBANG MASUK (DATABASE KOSONG -> DAFTAR MASTER SEKALI -> LOGIN/ADMIN)
+       ===================================================================== -->
+  <div id="authGate" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-6 pt-6 pb-4 border-b border-slate-800 text-center">
-        <div class="inline-flex items-center justify-center w-14 h-12 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 font-extrabold text-base mb-2">
-          RMO
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 font-bold text-lg mb-2">
+          PMJ
         </div>
-        <h1 class="text-lg font-bold tracking-tight text-white">RMO (RENTAL MOBIL ONLINE)</h1>
-        <p id="authSubtitle" class="text-xs text-slate-400 mt-1">Masuk atau Registrasi akun Admin</p>
+        <h1 class="text-lg font-bold text-white">Sistem Order & Jadwal PMJ 2026</h1>
+        <p id="authSubtitle" class="text-xs text-slate-400 mt-1">Database kosong: Daftarkan 1 akun Master Admin terlebih dahulu</p>
       </div>
 
-      <!-- AKTIVASI MASTER PERTAMA (HANYA MUNCUL SEKALI JIKA BELUM ADA MASTER SAMA SEKALI) -->
-      <form id="formMasterOnce" onsubmit="handleMasterOnceSetup(event)" class="p-6 space-y-3.5 hidden">
-        <div class="text-xs p-3 rounded-xl border bg-amber-500/15 border-amber-500/40 text-amber-200">
-          <strong>Aktivasi Satu Kali:</strong> Belum ada akun <strong>Master Aplikasi</strong>. Buat 1 akun Master sekarang (setelah dibuat, pendaftaran Master ditutup permanen).
+      <!-- FORM PENDAFTARAN MASTER ADMIN SEKALI (SAAT DATABASE KOSONG) -->
+      <form id="formMasterOnce" onsubmit="handleMasterOnceSetup(event)" class="p-6 space-y-3.5">
+        <div class="text-xs p-3 rounded-xl border bg-amber-500/10 border-amber-500/30 text-amber-200">
+          Database akun masih kosong. Silakan daftarkan <strong>1 Master Admin</strong> untuk memulai aplikasi.
         </div>
+
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Nama Lengkap Master Admin</label>
-          <input id="masterOnceName" type="text" required placeholder="Nama pengelola utama"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <input id="masterOnceName" type="text" required placeholder="Contoh: Dharma"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
         </div>
+
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Username Master</label>
-          <input id="masterOnceUser" type="text" required placeholder="master_rmo"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <label class="block text-xs font-medium text-slate-300 mb-1">Username Master Admin</label>
+          <input id="masterOnceUser" type="text" required placeholder="Contoh: master"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
         </div>
+
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1">Password Master</label>
-          <input id="masterOncePass" type="password" required minlength="4" placeholder="Minimal 4 karakter"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <label class="block text-xs font-medium text-slate-300 mb-1">Password Master Admin</label>
+          <div class="relative">
+            <input id="masterOncePass" type="password" required minlength="4" placeholder="Minimal 4 karakter"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white pr-14 focus:outline-none focus:border-indigo-500" />
+            <button type="button" onclick="togglePassVisibility('masterOncePass', this)"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white">
+              Lihat
+            </button>
+          </div>
         </div>
+
         <button type="submit"
-          class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 font-semibold text-sm text-white transition">
-          Aktifkan Master Admin (Sekali Saja)
+          class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
+          Daftarkan Master Admin
         </button>
+
+        <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+          <span>Sudah punya backup Excel Akun?</span>
+          <label class="text-indigo-400 hover:text-indigo-300 cursor-pointer font-semibold">
+            Import Excel Akun (.xlsx)
+            <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importAccountsExcel(event, true)" />
+          </label>
+        </div>
       </form>
 
-      <!-- KONTAINER LOGIN & REGISTRASI (UNTUK MASUK & DAFTAR ADMIN) -->
-      <div id="standardAuthBox">
+      <!-- KOTAK LOGIN & REGISTRASI ADMIN (OTOMATIS TAMPIL SETELAH MASTER TERDAFTAR) -->
+      <div id="standardAuthBox" class="hidden">
         <div class="grid grid-cols-2 bg-slate-950 p-1.5 mx-6 mt-5 rounded-xl border border-slate-800">
           <button id="tabLoginBtn" type="button" onclick="switchAuthTab('login')"
             class="py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow transition">
-            Login
+            Masuk
           </button>
           <button id="tabRegBtn" type="button" onclick="switchAuthTab('register')"
             class="py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition">
-            Registrasi Admin
+            Daftar Admin
           </button>
         </div>
 
@@ -68,60 +142,55 @@
           <div id="loginAlert" class="hidden text-xs p-3 rounded-xl border"></div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
-            <input id="loginUsername" type="text" required autocomplete="username"
-              placeholder="Masukkan username Master atau Admin"
+            <label class="block text-xs font-medium text-slate-300 mb-1">Username</label>
+            <input id="loginUsername" type="text" required autocomplete="username" placeholder="Masukkan username"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
             <div class="relative">
-              <input id="loginPassword" type="password" required autocomplete="current-password"
-                placeholder="Masukkan password"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white pr-16 focus:outline-none focus:border-indigo-500" />
+              <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan password"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white pr-14 focus:outline-none focus:border-indigo-500" />
               <button type="button" onclick="togglePassVisibility('loginPassword', this)"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-200">
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white">
                 Lihat
               </button>
             </div>
           </div>
 
           <button type="submit"
-            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white shadow-lg shadow-indigo-600/20 transition">
-            Masuk ke Sistem RMO
+            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm text-white transition">
+            Masuk ke Sistem
           </button>
+
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Muat database akun dari Excel:</span>
+            <label class="text-indigo-400 hover:text-indigo-300 cursor-pointer font-semibold">
+              Import Excel Akun (.xlsx)
+              <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importAccountsExcel(event, true)" />
+            </label>
+          </div>
         </form>
 
-        <!-- FORM REGISTRASI (DIKUNCI HANYA UNTUK ADMIN) -->
+        <!-- FORM REGISTRASI ADMIN -->
         <form id="formRegister" onsubmit="handleRegister(event)" class="p-6 space-y-3.5 hidden">
           <div id="regAlert" class="hidden text-xs p-3 rounded-xl border"></div>
 
-          <div class="text-[11px] px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-400">
-            Pendaftaran akun baru hanya tersedia untuk peran <strong class="text-emerald-400">Admin</strong>. Akun Master Admin sudah dikunci.
-          </div>
-
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">Nama Lengkap Admin</label>
-            <input id="regFullname" type="text" required placeholder="Contoh: Budi Santoso"
+            <input id="regFullname" type="text" required placeholder="Nama lengkap admin"
               class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1">Username Admin</label>
-              <input id="regUsername" type="text" required placeholder="admin_baru"
-                class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1">Peran / Role</label>
-              <input id="regRole" type="text" value="Admin" readonly
-                class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-emerald-400 font-semibold cursor-not-allowed" />
-            </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Username Admin</label>
+            <input id="regUsername" type="text" required placeholder="Contoh: admin_shift1"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">Password Baru</label>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
             <input id="regPassword" type="password" required minlength="4" placeholder="Minimal 4 karakter"
               class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-indigo-500" />
           </div>
@@ -133,367 +202,1404 @@
           </div>
 
           <button type="submit"
-            class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white shadow-lg shadow-emerald-600/20 transition">
-            Daftar Sebagai Admin
+            class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
+            Daftar Akun Admin
           </button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================
-       2. APLIKASI UTAMA (TERBUKA SETELAH LOGIN VALID)
-       ========================================================= -->
-  <div id="appShell" class="hidden min-h-[100dvh] flex flex-col">
+  <!-- =====================================================================
+       2. APLIKASI UTAMA (TERBUKA SETELAH LOGIN BERHASIL)
+       ===================================================================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 backdrop-blur px-4 py-3">
       <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-extrabold text-xs text-white shrink-0">
-            RMO
-          </div>
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-sm text-white">PMJ</div>
           <div>
-            <h2 class="font-bold text-sm sm:text-base text-white leading-tight">RMO (RENTAL MOBIL ONLINE)</h2>
-            <p class="text-[11px] text-emerald-400 font-medium">
-              <span id="headerUserName">-</span> • <span id="headerUserRole">-</span>
-            </p>
+            <h2 class="font-bold text-sm sm:text-base text-white">PMJ 2026 — Seamless Line Schedule</h2>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="liveClockWib" class="font-mono text-emerald-300 font-semibold">Memuat waktu WIB...</span>
+            </div>
           </div>
         </div>
 
-        <!-- Menu Navigasi (Database Akun dihilangkan otomatis untuk Admin) -->
-        <nav class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <nav class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
           <button id="nav-planning" onclick="switchMainView('planning')"
-            class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold transition">
-            Line Schedule
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">
+            Menu Planning
           </button>
           <button id="nav-dashboard" onclick="switchMainView('dashboard')"
-            class="px-3.5 py-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition">
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">
             Rekapan Dashboard
           </button>
-          <button id="nav-accounts" onclick="switchMainView('accounts')" style="display:none;"
-            class="px-3.5 py-2 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition">
+          <button id="nav-accounts" onclick="switchMainView('accounts')"
+            class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">
             Database Akun
           </button>
         </nav>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
+          <button onclick="toggleNotifDrawer()"
+            class="relative px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">
+            Notifikasi
+            <span id="notifBadge" class="hidden ml-1 px-1.5 py-0.2 text-[10px] rounded-full bg-rose-600 text-white">0</span>
+          </button>
+          <div class="text-right hidden sm:block">
+            <div id="headerUserName" class="text-xs font-semibold text-white">-</div>
+            <div id="headerUserRole" class="text-[10px] text-indigo-400 font-semibold">-</div>
+          </div>
           <button onclick="handleLogout()"
-            class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold transition">
+            class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold">
             Keluar
           </button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-[1600px] mx-auto p-3 sm:p-5 space-y-4">
-
-      <!-- VIEW A: LINE SCHEDULE (TANPA MOTOR + TAMBAH JADWAL) -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 space-y-4">
+      <!-- VIEW A: MENU PLANNING -->
       <section id="view-planning" class="space-y-3">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="openAddScheduleModal()"
-              class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow">
-              + Tambah Jadwal
+            <span class="text-xs font-semibold text-emerald-400">Simulasi Tanggal Aktif:</span>
+            <button onclick="shiftSimDays(-1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">-1 Hari</button>
+            <input id="simDateInput" type="date" onchange="setSimDateDirect(this.value)"
+              class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button onclick="shiftSimDays(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">+1 Hari</button>
+            <button onclick="resetSimToday()" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-semibold">
+              Hari Ini
             </button>
-            <button id="btnAddUnit" onclick="openAddUnitModal()"
-              class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
-              + Tambah Unit Mobil
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400">Skala Stream:</span>
+            <button onclick="setStreamZoom(110)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px]">Rapat</button>
+            <button onclick="setStreamZoom(155)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px]">Normal</button>
+            <button onclick="setStreamZoom(210)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px]">Lega</button>
+            <div class="h-4 w-px bg-slate-800 mx-1"></div>
+            <button onclick="shiftStreamWindow(-7)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">« Geser Mundur</button>
+            <button onclick="shiftStreamWindow(7)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Geser Maju »</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="searchUnit" type="text" oninput="renderTimelineStream()" placeholder="Cari unit / penyewa..."
+              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-48" />
+            <select id="filterCategory" onchange="renderTimelineStream()"
+              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="ALL">Semua Kategori</option>
+              <option value="ARMADA UTAMA">Armada Utama</option>
+              <option value="MOTOR">Motor</option>
+              <option value="MOBIL LUAR">Mobil Luar</option>
+            </select>
+            <button id="btnAddUnitPlanning" onclick="openUnitModal()"
+              class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+              + Tambah Unit Armada
             </button>
-            <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
-              Import Excel (.xlsx)
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold cursor-pointer">
+              Import Excel Jadwal
               <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importScheduleExcel(event)" />
             </label>
             <button onclick="exportScheduleExcel()"
-              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold">
-              Export Excel (.xlsx)
+              class="px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-semibold">
+              Export Excel Jadwal
             </button>
           </div>
+        </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            <input id="searchUnitInput" type="text" oninput="renderLineSchedule()" placeholder="Cari mobil / plat..."
-              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-36 sm:w-44 focus:outline-none focus:border-indigo-500" />
-            <button onclick="shiftScheduleDays(-7)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">« 7H</button>
-            <button onclick="shiftScheduleDays(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">‹</button>
-            <input id="jumpDateInput" type="date" onchange="setScheduleStartDate(this.value); renderLineSchedule();"
-              class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
-            <button onclick="jumpToToday()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/30 text-indigo-300 text-xs font-semibold">Hari Ini</button>
-            <button onclick="shiftScheduleDays(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">›</button>
-            <button onclick="shiftScheduleDays(7)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">7H »</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Dipakai (Live)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-500"></span> Preorder</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-500"></span> Selesai</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-purple-500"></span> Kontrak</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500"></span> Bengkel / OFF</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> Jalur Kosong (Klik untuk Isi)</span>
           </div>
+          <span class="text-slate-400 italic">Geser (drag/swipe) stream secara horizontal untuk menelusuri tanggal</span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 text-[11px] px-1">
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500/30 border border-emerald-500"></span> Tersedia (Klik untuk Tambah Jadwal)</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-500/30 border border-sky-500"></span> Preorder</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500/30 border border-amber-500"></span> Dipakai</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-purple-500/30 border border-purple-500"></span> Kontrak</span>
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500/30 border border-rose-500"></span> Bengkel / OFF</span>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-          <div class="schedule-wrapper">
-            <table class="schedule-table">
-              <thead id="scheduleTableHead"></thead>
-              <tbody id="scheduleTableBody"></tbody>
-            </table>
-          </div>
-        </div>
+        <div id="streamViewport" class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto overflow-y-auto max-h-[66vh] shadow-xl select-none cursor-grab"></div>
       </section>
 
       <!-- VIEW B: REKAPAN DASHBOARD -->
       <section id="view-dashboard" class="hidden space-y-4">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div class="text-xs text-slate-400">Total Unit Mobil</div>
-            <div id="statTotalUnits" class="text-2xl font-extrabold text-white mt-1">0</div>
+            <div class="text-xs text-slate-400">Total Armada</div>
+            <div id="kpiTotal" class="text-2xl font-bold text-white mt-1">0</div>
           </div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div class="text-xs text-amber-400">Sedang Dipakai / Kontrak</div>
-            <div id="statDipakai" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+            <div class="text-xs text-slate-400">Terjadwal / Dipakai</div>
+            <div id="kpiBooked" class="text-2xl font-bold text-amber-400 mt-1">0</div>
           </div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div class="text-xs text-sky-400">Preorder Hari Ini</div>
-            <div id="statPreorder" class="text-2xl font-extrabold text-sky-300 mt-1">0</div>
+            <div class="text-xs text-slate-400">Tersedia Hari Ini</div>
+            <div id="kpiAvailable" class="text-2xl font-bold text-emerald-400 mt-1">0</div>
           </div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div class="text-xs text-emerald-400">Tersedia Hari Ini</div>
-            <div id="statTersedia" class="text-2xl font-extrabold text-emerald-300 mt-1">0</div>
+            <div class="text-xs text-slate-400">Bengkel / OFF</div>
+            <div id="kpiMaintenance" class="text-2xl font-bold text-rose-400 mt-1">0</div>
           </div>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-bold text-sm text-white">Daftar Unit Mobil & Status Hari Ini</h3>
-            <button id="btnClearUnits" onclick="clearAllUnits()"
-              class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold">
-              Kosongkan Semua Unit
-            </button>
+          <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-white">Rekapan Unit Armada & Jadwal Aktif</h3>
+              <p class="text-xs text-slate-400">Sinkron real-time dengan Menu Planning</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnClearUnits" onclick="clearAllUnits()"
+                class="hidden px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold">
+                Kosongkan Semua Unit
+              </button>
+              <button id="btnAddUnit" onclick="openUnitModal()"
+                class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+                + Tambah Unit Armada
+              </button>
+            </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
-                <tr>
-                  <th class="px-4 py-3">Unit Mobil</th>
-                  <th class="px-4 py-3">Plat Nomor</th>
-                  <th class="px-4 py-3">Kategori</th>
-                  <th class="px-4 py-3">Status Hari Ini</th>
-                  <th class="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="dashboardScheduleBody" class="divide-y divide-slate-800"></tbody>
-            </table>
-          </div>
+          <div id="dashboardTableWrapper" class="overflow-x-auto"></div>
         </div>
       </section>
 
-      <!-- VIEW C: DATABASE AKUN (KHUSUS MASTER APLIKASI — GENERATOR HASH ADMIN) -->
+      <!-- VIEW C: DATABASE AKUN (KHUSUS MASTER APLIKASI) -->
       <section id="view-accounts" class="hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="font-bold text-sm text-white">Generator Hash Akun Admin Baru (SHA-256)</h3>
-            <p class="text-xs text-slate-400">Akun <strong>Master Aplikasi</strong> dibatasi hanya 1 akun. Gunakan form ini untuk membuat hash akun <strong>Admin</strong> baru dan salin ke <code class="text-indigo-400">Auth/credentials.js</code>.</p>
+            <h3 class="font-bold text-sm text-white">Kelola Akun Master & Admin (Khusus Master Aplikasi)</h3>
+            <p class="text-xs text-slate-400">Kredensial tersimpan terenkripsi di penyimpanan lokal perangkat</p>
           </div>
-          <form onsubmit="generateEncryptedAccountSnippet(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input id="accFullname" type="text" required placeholder="Nama Lengkap Admin" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <input id="accUsername" type="text" required placeholder="Username Admin" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <input id="accPassword" type="password" required minlength="4" placeholder="Password Admin" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <div class="flex gap-2">
-              <input id="accRole" type="text" value="Admin" readonly class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-emerald-400 font-semibold w-24" />
-              <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Enkripsi</button>
-            </div>
-          </form>
-          <div id="generatedHashBox" class="hidden">
-            <textarea id="generatedHashOutput" rows="6" readonly class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs text-emerald-400"></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openAccountModal()"
+              class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+              + Tambah Akun Admin / Master
+            </button>
+            <label class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold cursor-pointer">
+              Import Excel Akun (.xlsx)
+              <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importAccountsExcel(event, false)" />
+            </label>
+            <button onclick="exportAccountsExcel()"
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
+              Export Excel Akun (.xlsx)
+            </button>
+            <button onclick="clearLocalRegisteredUsers()"
+              class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold">
+              Reset DB Akun
+            </button>
           </div>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-            <span class="font-bold text-sm text-white">Akun Terdaftar (1 Master + Admin)</span>
-            <button onclick="clearLocalRegisteredUsers()" class="px-3 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold">
-              Hapus Akun Registrasi Lokal
-            </button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
-                <tr>
-                  <th class="px-4 py-3">ID</th>
-                  <th class="px-4 py-3">Nama</th>
-                  <th class="px-4 py-3">Role</th>
-                  <th class="px-4 py-3">Hash Username</th>
-                  <th class="px-4 py-3">Hash Password</th>
-                </tr>
-              </thead>
-              <tbody id="accountsTableBody" class="divide-y divide-slate-800"></tbody>
-            </table>
-          </div>
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
+              <tr>
+                <th class="px-4 py-3">ID Akun</th>
+                <th class="px-4 py-3">Nama Lengkap</th>
+                <th class="px-4 py-3">Role</th>
+                <th class="px-4 py-3">Identitas Terenkripsi</th>
+                <th class="px-4 py-3">Waktu Dibuat</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTableBody" class="divide-y divide-slate-800"></tbody>
+          </table>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- MODAL 1: TAMBAH JADWAL BARU -->
-  <div id="addScheduleModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="font-bold text-sm text-white">Tambah Jadwal Sewa Mobil</h3>
-        <button onclick="closeAddScheduleModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+  <!-- MODAL 1: INPUT PREORDER / RESCHEDULE KE JALUR KOSONG -->
+  <div id="slotModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="slotModalTitle" class="font-bold text-sm text-white">Input Jadwal Unit</h3>
+          <p id="slotModalSubtitle" class="text-xs text-slate-400"></p>
+        </div>
+        <button onclick="closeModal('slotModal')" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <form onsubmit="submitNewSchedule(event)" class="space-y-3 text-xs">
+
+      <div class="grid grid-cols-2 bg-slate-950 p-1 mx-5 mt-4 rounded-xl border border-slate-800">
+        <button id="slotTabNew" type="button" onclick="switchSlotMode('new')"
+          class="py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">
+          + Preorder / Jadwal Baru
+        </button>
+        <button id="slotTabResched" type="button" onclick="switchSlotMode('reschedule')"
+          class="py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">
+          ↻ Reschedule ke Tanggal Ini
+        </button>
+      </div>
+
+      <form id="formNewPreorder" onsubmit="submitNewPreorder(event)" class="p-5 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Tanggal Mulai</label>
+            <input id="newStartDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Tanggal Selesai</label>
+            <input id="newEndDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-xs text-slate-300 mb-1">Nama Penyewa / Status Khusus</label>
+            <input id="newCustomerName" type="text" required placeholder="Contoh: Rizal / Kontrak PT / OFF"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">PIC</label>
+            <select id="newPicCode" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="(Q)">(Q)</option>
+              <option value="(T)">(T)</option>
+              <option value="(G)">(G)</option>
+              <option value="(A)">(A)</option>
+              <option value="(R)">(R)</option>
+              <option value="">-</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Durasi</label>
+            <select id="newDurationType" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="">Full Day</option>
+              <option value="1/2">1/2 Hari</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Layanan</label>
+            <select id="newDriverOpt" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="">Lepas Kunci</option>
+              <option value="+drv">+ Driver</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('slotModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Simpan Jadwal</button>
+        </div>
+      </form>
+
+      <form id="formReschedToSlot" onsubmit="submitRescheduleToSlot(event)" class="p-5 space-y-3 hidden">
         <div>
-          <label class="block text-slate-300 mb-1">Pilih Unit Mobil</label>
-          <select id="schedUnitId" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"></select>
+          <label class="block text-xs text-slate-300 mb-1">Pilih Kapsul Jadwal yang Dipindahkan</label>
+          <select id="reschedSourceSelect" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-slate-300 mb-1">Tanggal Mulai</label>
-            <input id="schedStartDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+            <label class="block text-xs text-slate-300 mb-1">Tanggal Baru Mulai</label>
+            <input id="reschedTargetStart" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
           </div>
           <div>
-            <label class="block text-slate-300 mb-1">Tanggal Selesai</label>
-            <input id="schedEndDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+            <label class="block text-xs text-slate-300 mb-1">Tanggal Baru Selesai</label>
+            <input id="reschedTargetEnd" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
           </div>
         </div>
-        <div>
-          <label class="block text-slate-300 mb-1">Nama Penyewa / Keterangan</label>
-          <input id="schedCustomer" type="text" required placeholder="Contoh: Budi Santoso / Kontrak PT"
-            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-slate-300 mb-1">Status Jadwal</label>
-            <select id="schedStatus" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
-              <option value="Preorder">Preorder</option>
-              <option value="Dipakai">Dipakai</option>
-              <option value="Kontrak">Kontrak</option>
-              <option value="Bengkel">Bengkel / OFF</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-slate-300 mb-1">Kode PIC</label>
-            <select id="schedPic" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
-              <option value="Q">(Q)</option>
-              <option value="T">(T)</option>
-              <option value="G">(G)</option>
-              <option value="A">(A)</option>
-              <option value="R">(R)</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-slate-300 mb-1">Durasi</label>
-            <select id="schedDuration" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
-              <option value="Full Day">Full Day</option>
-              <option value="1/2 Hari">1/2 Hari</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-slate-300 mb-1">Layanan</label>
-            <select id="schedDriver" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
-              <option value="Lepas Kunci">Lepas Kunci</option>
-              <option value="+ Driver">+ Driver</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeAddScheduleModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Simpan Jadwal</button>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('slotModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white">Pindahkan Jadwal</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL 2: KELOLA / RESCHEDULE / CANCEL JADWAL -->
-  <div id="manageScheduleModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div>
-          <h3 class="font-bold text-sm text-white">Kelola / Reschedule Jadwal</h3>
-          <p id="editSchedInfo" class="text-[11px] text-indigo-400"></p>
-        </div>
-        <button onclick="closeManageScheduleModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+  <!-- MODAL 2: KELOLA KAPSUL JADWAL -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">Kelola Kapsul Jadwal</h3>
+        <button onclick="closeModal('detailModal')" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <form onsubmit="saveEditedSchedule(event)" class="space-y-3 text-xs">
-        <input id="editSchedUnitId" type="hidden" />
-        <input id="editSchedOldDate" type="hidden" />
-        <div>
-          <label class="block text-slate-300 mb-1">Nama Penyewa / Keterangan</label>
-          <input id="editSchedCustomer" type="text" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+      <div class="p-5 space-y-4">
+        <div id="detailInfoBox" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1"></div>
+        <form onsubmit="submitExistingReschedule(event)" class="space-y-3 border-t border-slate-800 pt-3">
+          <div class="text-xs font-semibold text-indigo-400">Schedule Ulang (Pindah Unit / Rentang Tanggal)</div>
           <div>
-            <label class="block text-slate-300 mb-1">Pindah ke Tanggal (Reschedule)</label>
-            <input id="editSchedNewDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+            <label class="block text-xs text-slate-300 mb-1">Unit Tujuan</label>
+            <select id="editTargetUnit" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
           </div>
-          <div>
-            <label class="block text-slate-300 mb-1">Ubah Status</label>
-            <select id="editSchedStatus" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
-              <option value="Preorder">Preorder</option>
-              <option value="Dipakai">Dipakai</option>
-              <option value="Kontrak">Kontrak</option>
-              <option value="Bengkel">Bengkel / OFF</option>
-            </select>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Dari Tanggal</label>
+              <input id="editTargetStart" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Sampai Tanggal</label>
+              <input id="editTargetEnd" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            </div>
           </div>
-        </div>
-        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
-          <button type="button" onclick="cancelSelectedSchedule()"
-            class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white font-semibold">
-            Cancel Jadwal
-          </button>
-          <div class="flex gap-2">
-            <button type="button" onclick="closeManageScheduleModal()" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300">Tutup</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Simpan Perubahan</button>
+          <div class="flex items-center justify-between pt-2">
+            <button type="button" onclick="cancelSelectedSchedule()"
+              class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-semibold">
+              Cancel Jadwal
+            </button>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
+              Simpan Reschedule
+            </button>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL 3: TAMBAH UNIT MOBIL (TANPA MOTOR) -->
-  <div id="addUnitModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="font-bold text-sm text-white">Tambah Unit Mobil Baru</h3>
-        <button onclick="closeAddUnitModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+  <!-- MODAL 3: TAMBAH / EDIT UNIT ARMADA -->
+  <div id="unitModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="unitModalTitle" class="font-bold text-sm text-white">Tambah Unit Armada</h3>
+        <button onclick="closeModal('unitModal')" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <form onsubmit="submitNewUnitMobil(event)" class="space-y-3 text-xs">
+      <form onsubmit="submitUnitForm(event)" class="p-5 space-y-3">
+        <input id="editUnitId" type="hidden" />
         <div>
-          <label class="block text-slate-300 mb-1">Nama Unit Mobil</label>
-          <input id="unitNameInput" type="text" required placeholder="Contoh: Q - Reborn FL AT HCN"
-            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          <label class="block text-xs text-slate-300 mb-1">Nama / Plat Unit Armada</label>
+          <input id="unitNameInput" type="text" required placeholder="Contoh: SG - Innova Reborn AT"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
         </div>
         <div>
-          <label class="block text-slate-300 mb-1">Plat Nomor</label>
-          <input id="unitPlateInput" type="text" placeholder="Contoh: H 1234 AB"
-            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
-        </div>
-        <div>
-          <label class="block text-slate-300 mb-1">Kategori Mobil</label>
-          <select id="unitCategoryInput" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white">
-            <option value="MPV INNOVA">MPV INNOVA</option>
-            <option value="MPV STANDAR">MPV STANDAR (Avanza / Xpander / Ertiga)</option>
-            <option value="HIACE / MINIBUS">HIACE / MINIBUS</option>
-            <option value="SUV PREMIUM">SUV PREMIUM (Pajero / Fortuner)</option>
-            <option value="ARMADA MOBIL">ARMADA MOBIL LAINNYA</option>
+          <label class="block text-xs text-slate-300 mb-1">Kategori</label>
+          <select id="unitCatInput" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+            <option value="ARMADA UTAMA">ARMADA UTAMA</option>
+            <option value="MOTOR">MOTOR</option>
+            <option value="MOBIL LUAR">MOBIL LUAR</option>
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeAddUnitModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Simpan Unit</button>
+          <button type="button" onclick="closeModal('unitModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Simpan Unit</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- POP-UP TOAST NOTIFIKASI -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+  <!-- MODAL 4: TAMBAH AKUN ADMIN / MASTER -->
+  <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-sm text-white">Tambah Akun Admin / Master</h3>
+        <button onclick="closeModal('accountModal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitNewAccount(event)" class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Nama Lengkap</label>
+          <input id="accFullname" type="text" required placeholder="Contoh: Admin Shift Pagi"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Username</label>
+            <input id="accUsername" type="text" required placeholder="admin_pagi"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Peran / Role</label>
+            <select id="accRole" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="Admin">Admin</option>
+              <option value="Master Aplikasi">Master Aplikasi</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Password</label>
+          <input id="accPassword" type="password" required minlength="4" placeholder="Minimal 4 karakter"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('accountModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-  <!-- URUTAN LOAD SCRIPT WAJIB -->
-  <script src="Auth/credentials.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/planning.js"></script>
-  <script src="js/app.js"></script>
+  <!-- DRAWER NOTIFIKASI & POP-UP TOAST -->
+  <div id="notifDrawer" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-slate-900 border-l border-slate-800 shadow-2xl flex flex-col">
+    <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
+      <h3 class="font-bold text-sm text-white">Log Perubahan Real-Time</h3>
+      <button onclick="toggleNotifDrawer()" class="text-slate-400 hover:text-white">✕</button>
+    </div>
+    <div id="notifLogList" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs"></div>
+  </div>
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DATABASE AWAL KOSONG & PENYIMPANAN AMAN
+    // =========================================================================
+    const GITHUB_ENCRYPTED_USERS = [];
+    const LOCAL_HASH_USERS_KEY   = "rmo_registered_hashes_v1";
+    const SESSION_KEY            = "rmo_active_session_v1";
+    const FLEET_DB_KEY           = "pmj_fleet_schedule_v1";
+
+    const memoryFallback = {};
+    const safeStorage = {
+      get(key) { try { return localStorage.getItem(key); } catch (e) { return memoryFallback[key] || null; } },
+      set(key, val) { try { localStorage.setItem(key, val); } catch (e) { memoryFallback[key] = val; } },
+      remove(key) { try { localStorage.removeItem(key); } catch (e) { delete memoryFallback[key]; } }
+    };
+
+    const BASE_LIVE_DATE = new Date();
+    const APP_BOOT_TIME  = Date.now();
+
+    let currentUser         = null;
+    let fleetData           = [];
+    let activityLogs        = [];
+    let simOffsetDays       = 0;
+    let streamStartDate     = toIsoLocal(new Date(Date.now() - 2 * 86400000));
+    let streamDayWidth      = 155;
+    const streamDaysSpan    = 21;
+    let clockIntervalId     = null;
+    let dragInitialized     = false;
+    let isDraggingStream    = false;
+    let dragMovedDistance   = 0;
+    let activeSlotContext   = null;
+    let activeDetailContext = null;
+
+    function parseIsoLocal(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); }
+    function toIsoLocal(dateObj) { return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`; }
+
+    async function sha256Text(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str.trim()));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function getCombinedEncryptedUsers() {
+      const baseUsers = Array.isArray(GITHUB_ENCRYPTED_USERS) ? GITHUB_ENCRYPTED_USERS : [];
+      let localUsers = [];
+      try {
+        const raw = safeStorage.get(LOCAL_HASH_USERS_KEY);
+        localUsers = raw ? JSON.parse(raw) : [];
+      } catch (e) { localUsers = []; }
+      return [...baseUsers, ...localUsers];
+    }
+
+    function saveLocalEncryptedUsers(list) {
+      safeStorage.set(LOCAL_HASH_USERS_KEY, JSON.stringify(list));
+    }
+
+    function hasExistingMasterAccount() {
+      return getCombinedEncryptedUsers().some(u => u.role === "Master Aplikasi");
+    }
+
+    async function verifyEncryptedCredential(username, password) {
+      const uHash = await sha256Text(username.toLowerCase());
+      const pHash = await sha256Text(password);
+      return getCombinedEncryptedUsers().find(
+        u => u.usernameHash === uHash && u.passwordHash === pHash
+      ) || null;
+    }
+
+    function getFleetDB() {
+      try {
+        const raw = safeStorage.get(FLEET_DB_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+    function saveFleetDB(list) { safeStorage.set(FLEET_DB_KEY, JSON.stringify(list)); }
+
+    // =========================================================================
+    // 2. KONTROL GERBANG MASUK & PENDAFTARAN MASTER SEKALI
+    // =========================================================================
+    function refreshAuthGateState() {
+      const masterExists   = hasExistingMasterAccount();
+      const masterOnceForm = document.getElementById("formMasterOnce");
+      const standardBox    = document.getElementById("standardAuthBox");
+      const subtitle       = document.getElementById("authSubtitle");
+
+      if (masterOnceForm) masterOnceForm.classList.toggle("hidden", masterExists);
+      if (standardBox) standardBox.classList.toggle("hidden", !masterExists);
+      if (subtitle) {
+        subtitle.textContent = masterExists
+          ? "Masuk atau Registrasi akun Admin"
+          : "Database kosong: Daftarkan 1 akun Master Admin terlebih dahulu";
+      }
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("formLogin")?.classList.toggle("hidden", !isLogin);
+      document.getElementById("formRegister")?.classList.toggle("hidden", isLogin);
+
+      const loginBtn = document.getElementById("tabLoginBtn");
+      const regBtn   = document.getElementById("tabRegBtn");
+      if (loginBtn && regBtn) {
+        loginBtn.className = isLogin
+          ? "py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow transition"
+          : "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition";
+        regBtn.className = !isLogin
+          ? "py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow transition"
+          : "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition";
+      }
+    }
+
+    function showAuthAlert(elId, msg, type = "error") {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = type === "success"
+        ? "text-xs p-3 rounded-xl border bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
+        : "text-xs p-3 rounded-xl border bg-rose-500/15 border-rose-500/40 text-rose-200";
+      el.classList.remove("hidden");
+    }
+
+    function togglePassVisibility(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.type = el.type === "password" ? "text" : "password";
+      btn.textContent = el.type === "password" ? "Lihat" : "Tutup";
+    }
+
+    async function handleMasterOnceSetup(event) {
+      event.preventDefault();
+      if (hasExistingMasterAccount()) {
+        refreshAuthGateState();
+        return;
+      }
+
+      const fullname = document.getElementById("masterOnceName").value.trim();
+      const username = document.getElementById("masterOnceUser").value.trim().toLowerCase();
+      const password = document.getElementById("masterOncePass").value;
+
+      const usernameHash = await sha256Text(username);
+      const passwordHash = await sha256Text(password);
+
+      const savedLocal = getCombinedEncryptedUsers();
+      savedLocal.push({
+        id: "USR-001",
+        fullname,
+        usernameHash,
+        passwordHash,
+        role: "Master Aplikasi",
+        createdAt: new Date().toLocaleString("id-ID")
+      });
+      saveLocalEncryptedUsers(savedLocal);
+
+      event.target.reset();
+      refreshAuthGateState();
+      switchAuthTab("login");
+      document.getElementById("loginUsername").value = username;
+      showAuthAlert("loginAlert", `Pendaftaran Master Admin "${fullname}" berhasil. Silakan masuk.`, "success");
+    }
+
+    async function handleRegister(event) {
+      event.preventDefault();
+      const fullname = document.getElementById("regFullname").value.trim();
+      const username = document.getElementById("regUsername").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const confirm  = document.getElementById("regPasswordConfirm").value;
+      const role     = "Admin";
+
+      if (password !== confirm) {
+        showAuthAlert("regAlert", "Konfirmasi password tidak cocok.");
+        return;
+      }
+
+      const allUsers   = getCombinedEncryptedUsers();
+      const adminCount = allUsers.filter(u => u.role === "Admin").length;
+      if (adminCount >= 4) {
+        showAuthAlert("regAlert", "Kuota pendaftaran Admin sudah penuh (maksimal 4 Admin).");
+        return;
+      }
+
+      const usernameHash = await sha256Text(username);
+      const passwordHash = await sha256Text(password);
+
+      if (allUsers.some(u => u.usernameHash === usernameHash)) {
+        showAuthAlert("regAlert", `Username "${username}" sudah terdaftar.`);
+        return;
+      }
+
+      allUsers.push({
+        id: `USR-${String(allUsers.length + 1).padStart(3, "0")}`,
+        fullname,
+        usernameHash,
+        passwordHash,
+        role,
+        createdAt: new Date().toLocaleString("id-ID")
+      });
+      saveLocalEncryptedUsers(allUsers);
+
+      document.getElementById("regAlert")?.classList.add("hidden");
+      event.target.reset();
+      switchAuthTab("login");
+      document.getElementById("loginUsername").value = username;
+      showAuthAlert("loginAlert", `Registrasi Admin berhasil untuk ${fullname}. Silakan masuk.`, "success");
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const usernameInput = document.getElementById("loginUsername").value.trim().toLowerCase();
+      const passwordInput = document.getElementById("loginPassword").value;
+
+      if (getCombinedEncryptedUsers().length === 0) {
+        refreshAuthGateState();
+        return;
+      }
+
+      const matched = await verifyEncryptedCredential(usernameInput, passwordInput);
+      if (!matched) {
+        showAuthAlert("loginAlert", "Username atau password yang Anda masukkan salah.");
+        return;
+      }
+
+      const sessData = JSON.stringify({
+        id: matched.id,
+        fullname: matched.fullname,
+        username: usernameInput,
+        role: matched.role
+      });
+
+      try { sessionStorage.setItem(SESSION_KEY, sessData); } catch (e) {}
+      safeStorage.set(SESSION_KEY, sessData);
+
+      event.target.reset();
+      document.getElementById("loginAlert")?.classList.add("hidden");
+      checkAuthGuard();
+      pushToast("Login Berhasil", `Selamat datang, ${matched.fullname} (${matched.role}).`);
+    }
+
+    function checkAuthGuard() {
+      const authGate = document.getElementById("authGate");
+      const appShell = document.getElementById("appShell");
+
+      try {
+        const sessRaw = sessionStorage.getItem(SESSION_KEY) || safeStorage.get(SESSION_KEY);
+        if (!sessRaw) throw new Error("No session");
+
+        const validUser = JSON.parse(sessRaw);
+        if (!validUser || !validUser.username) throw new Error("Invalid session");
+
+        currentUser = validUser;
+        authGate.classList.add("hidden");
+        appShell.classList.remove("hidden");
+
+        document.getElementById("headerUserName").textContent = validUser.fullname;
+        document.getElementById("headerUserRole").textContent = validUser.role;
+
+        const isMaster = validUser.role === "Master Aplikasi";
+        document.getElementById("nav-accounts").classList.toggle("hidden", !isMaster);
+        document.getElementById("btnAddUnit").classList.toggle("hidden", !isMaster);
+        document.getElementById("btnAddUnitPlanning").classList.toggle("hidden", !isMaster);
+        document.getElementById("btnClearUnits").classList.toggle("hidden", !isMaster);
+
+        fleetData = getFleetDB();
+        switchMainView("planning");
+        initClockAndStream();
+        renderDashboard();
+        if (isMaster) renderAccountsTable();
+      } catch (e) {
+        currentUser = null;
+        appShell.classList.add("hidden");
+        authGate.classList.remove("hidden");
+        refreshAuthGateState();
+        switchAuthTab("login");
+      }
+    }
+
+    function handleLogout() {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      safeStorage.remove(SESSION_KEY);
+      currentUser = null;
+      checkAuthGuard();
+    }
+
+    // =========================================================================
+    // 3. MANAJEMEN AKUN & EKSPOR/IMPOR EXCEL AKUN
+    // =========================================================================
+    function openAccountModal() {
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      document.getElementById("accFullname").value = "";
+      document.getElementById("accUsername").value = "";
+      document.getElementById("accPassword").value = "";
+      document.getElementById("accRole").value = "Admin";
+      document.getElementById("accountModal").classList.remove("hidden");
+    }
+
+    async function submitNewAccount(event) {
+      event.preventDefault();
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      const fullname = document.getElementById("accFullname").value.trim();
+      const username = document.getElementById("accUsername").value.trim().toLowerCase();
+      const role     = document.getElementById("accRole").value;
+      const password = document.getElementById("accPassword").value;
+
+      const users = getCombinedEncryptedUsers();
+      const usernameHash = await sha256Text(username);
+      const passwordHash = await sha256Text(password);
+
+      if (users.some(u => u.usernameHash === usernameHash)) {
+        alert(`Username "${username}" sudah terdaftar.`);
+        return;
+      }
+
+      users.push({
+        id: `USR-${String(users.length + 1).padStart(3, "0")}`,
+        fullname,
+        usernameHash,
+        passwordHash,
+        role,
+        createdAt: new Date().toLocaleString("id-ID")
+      });
+      saveLocalEncryptedUsers(users);
+      closeModal("accountModal");
+      renderAccountsTable();
+      pushToast("Akun Ditambahkan", `${fullname} (${role}) berhasil dibuat.`);
+    }
+
+    function deleteAccount(userId) {
+      if (!currentUser || currentUser.role !== "Master Aplikasi" || currentUser.id === userId) return;
+      const users = getCombinedEncryptedUsers();
+      const target = users.find(u => u.id === userId);
+      if (!target || !confirm(`Hapus akun "${target.fullname}" (${target.role})?`)) return;
+      saveLocalEncryptedUsers(users.filter(u => u.id !== userId));
+      renderAccountsTable();
+      pushToast("Akun Dihapus", `Akun ${target.fullname} dihapus.`);
+    }
+
+    function clearLocalRegisteredUsers() {
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      if (!confirm("Reset seluruh database akun? Anda akan kembali ke pendaftaran Master Admin awal.")) return;
+      safeStorage.remove(LOCAL_HASH_USERS_KEY);
+      handleLogout();
+    }
+
+    function renderAccountsTable() {
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      document.getElementById("accountsTableBody").innerHTML = getCombinedEncryptedUsers().map(u => `
+        <tr>
+          <td class="px-4 py-2.5 font-mono text-indigo-400">${u.id}</td>
+          <td class="px-4 py-2.5 font-semibold text-white">${u.fullname}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-slate-800 text-xs">${u.role}</span></td>
+          <td class="px-4 py-2.5 font-mono text-[11px] text-slate-400">${u.usernameHash.slice(0, 18)}...</td>
+          <td class="px-4 py-2.5 text-slate-400">${u.createdAt || "-"}</td>
+          <td class="px-4 py-2.5 text-right">
+            ${u.id !== currentUser.id
+              ? `<button onclick="deleteAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px]">Hapus</button>`
+              : `<span class="text-[11px] text-emerald-400">Aktif</span>`}
+          </td>
+        </tr>`).join("");
+    }
+
+    function exportAccountsExcel() {
+      try {
+        if (typeof XLSX === "undefined") return;
+        const rows = getCombinedEncryptedUsers().map((u, idx) => ({
+          ID_Akun: u.id || `USR-${String(idx + 1).padStart(3, "0")}`,
+          Nama_Lengkap: u.fullname,
+          Username_Hash: u.usernameHash,
+          Password_Hash: u.passwordHash,
+          Role: u.role,
+          Dibuat_Pada: u.createdAt || "-"
+        }));
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ ID_Akun: "", Nama_Lengkap: "", Username_Hash: "", Password_Hash: "", Role: "", Dibuat_Pada: "" }]);
+        XLSX.utils.book_append_sheet(wb, ws, "Akun_Pengguna");
+        XLSX.writeFile(wb, "Database_Akun_PMJ_2026.xlsx");
+      } catch (err) {}
+    }
+
+    function importAccountsExcel(event, fromAuth) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        try {
+          const wb = XLSX.read(e.target.result, { type: "array" });
+          if (!wb.SheetNames.includes("Akun_Pengguna")) {
+            alert("File ditolak! Sheet 'Akun_Pengguna' tidak ditemukan.");
+            return;
+          }
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets["Akun_Pengguna"]);
+          const imported = [];
+          for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            if (r.Username_Hash && r.Password_Hash) {
+              imported.push({
+                id: String(r.ID_Akun || `USR-${String(i + 1).padStart(3, "0")}`),
+                fullname: String(r.Nama_Lengkap || "Pengguna").trim(),
+                usernameHash: String(r.Username_Hash).trim(),
+                passwordHash: String(r.Password_Hash).trim(),
+                role: r.Role === "Master Aplikasi" ? "Master Aplikasi" : "Admin",
+                createdAt: String(r.Dibuat_Pada || new Date().toLocaleString("id-ID"))
+              });
+            } else if (r.Username && r.Password) {
+              imported.push({
+                id: String(r.ID_Akun || `USR-${String(i + 1).padStart(3, "0")}`),
+                fullname: String(r.Nama_Lengkap || r.Username).trim(),
+                usernameHash: await sha256Text(String(r.Username).toLowerCase()),
+                passwordHash: await sha256Text(String(r.Password)),
+                role: r.Role === "Master Aplikasi" ? "Master Aplikasi" : "Admin",
+                createdAt: String(r.Dibuat_Pada || new Date().toLocaleString("id-ID"))
+              });
+            }
+          }
+          saveLocalEncryptedUsers(imported);
+          if (fromAuth) {
+            refreshAuthGateState();
+            switchAuthTab("login");
+            showAuthAlert("loginAlert", `${imported.length} akun berhasil dimuat. Silakan masuk.`, "success");
+          } else {
+            renderAccountsTable();
+            pushToast("Import Excel Akun", `${imported.length} akun berhasil dimuat.`);
+          }
+        } catch (err) { alert("Gagal membaca file Excel Akun: " + err.message); }
+        finally { event.target.value = ""; }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // 4. EKSPOR / IMPOR JADWAL EXCEL
+    // =========================================================================
+    function exportScheduleExcel() {
+      if (typeof XLSX === "undefined") return;
+      const wb = XLSX.utils.book_new();
+      const dates = getStreamDateRange(streamStartDate, 30);
+      const aoa = [["UNIT", "KATEGORI", ...dates]];
+      fleetData.forEach(u => aoa.push([u.name, u.category, ...dates.map(d => u.sched[d] || "")]));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      XLSX.utils.book_append_sheet(wb, ws, "JADWAL_ARMADA");
+      XLSX.writeFile(wb, "JADWAL_PMJ_2026_Armada.xlsx");
+      pushToast("Export Jadwal", "File JADWAL_PMJ_2026_Armada.xlsx berhasil diunduh.");
+    }
+
+    function importScheduleExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const wb = XLSX.read(e.target.result, { type: "array" });
+          if (wb.SheetNames.includes("Akun_Pengguna")) {
+            alert("File ditolak! Ini adalah Excel Akun, bukan Excel Jadwal.");
+            return;
+          }
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+          let dateRowIdx = rows.findIndex(r => r.some(c => /^\d{4}-\d{2}-\d{2}/.test(String(c).trim()) || typeof c === "number"));
+          if (dateRowIdx < 0) dateRowIdx = 0;
+          const hasCategoryCol = String(rows[dateRowIdx][1] || "").toUpperCase() === "KATEGORI";
+          const startCol = hasCategoryCol ? 2 : 1;
+          const colDates = {};
+          rows[dateRowIdx].forEach((val, idx) => {
+            if (idx < startCol || !val) return;
+            if (typeof val === "number") {
+              const p = XLSX.SSF.parse_date_code(val);
+              if (p) colDates[idx] = `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+            } else {
+              const s = String(val).trim().slice(0, 10);
+              if (/^\d{4}-\d{2}-\d{2}$/.test(s)) colDates[idx] = s;
+            }
+          });
+          for (let r = dateRowIdx + 1; r < rows.length; r++) {
+            const uName = String(rows[r][0] || "").trim();
+            if (!uName || uName.toUpperCase() === "UNIT") continue;
+            const uCat = hasCategoryCol ? (String(rows[r][1] || "ARMADA UTAMA").trim().toUpperCase()) : "ARMADA UTAMA";
+            let uObj = fleetData.find(u => u.name.toLowerCase() === uName.toLowerCase());
+            if (!uObj) {
+              uObj = { id: `U${String(fleetData.length + 1).padStart(2, "0")}`, name: uName, category: uCat, sched: {} };
+              fleetData.push(uObj);
+            }
+            Object.entries(colDates).forEach(([cIdx, dStr]) => {
+              const v = String(rows[r][cIdx] || "").trim();
+              if (v) uObj.sched[dStr] = v;
+            });
+          }
+          saveFleetDB(fleetData);
+          renderTimelineStream();
+          renderDashboard();
+          pushToast("Import Jadwal", `Data jadwal dari ${file.name} berhasil dimuat.`);
+        } catch (err) { alert("Gagal mengimpor jadwal: " + err.message); }
+        finally { event.target.value = ""; }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // 5. SEAMLESS LINE SCHEDULE STREAM & LOGIKA ANTI-BENTROK
+    // =========================================================================
+    function getSimNow() {
+      const now = new Date(BASE_LIVE_DATE.getTime() + (Date.now() - APP_BOOT_TIME));
+      now.setDate(now.getDate() + simOffsetDays);
+      return now;
+    }
+    function getSimTodayIso() { return toIsoLocal(getSimNow()); }
+
+    function initClockAndStream() {
+      const simInput = document.getElementById("simDateInput");
+      if (simInput) simInput.value = getSimTodayIso();
+      if (!clockIntervalId) {
+        clockIntervalId = setInterval(() => {
+          if (!currentUser) return;
+          const now = getSimNow();
+          const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][now.getDay()];
+          const bln  = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][now.getMonth()];
+          const el   = document.getElementById("liveClockWib");
+          if (el) el.textContent = `${hari}, ${now.getDate()} ${bln} ${now.getFullYear()} • ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")} WIB`;
+        }, 1000);
+      }
+      setupDragToScroll();
+      renderTimelineStream();
+    }
+
+    function setupDragToScroll() {
+      if (dragInitialized) return;
+      const vp = document.getElementById("streamViewport");
+      if (!vp) return;
+      dragInitialized = true;
+      let startX = 0, scrollLeftStart = 0;
+      vp.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".stream-capsule") || e.target.closest("button")) return;
+        isDraggingStream = true;
+        dragMovedDistance = 0;
+        startX = e.pageX - vp.offsetLeft;
+        scrollLeftStart = vp.scrollLeft;
+        vp.classList.add("cursor-grabbing");
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!isDraggingStream) return;
+        e.preventDefault();
+        const walk = ((e.pageX - vp.offsetLeft) - startX) * 1.25;
+        dragMovedDistance = Math.abs(walk);
+        vp.scrollLeft = scrollLeftStart - walk;
+      });
+      window.addEventListener("mouseup", () => {
+        if (!isDraggingStream) return;
+        isDraggingStream = false;
+        vp.classList.remove("cursor-grabbing");
+      });
+    }
+
+    function shiftSimDays(delta) {
+      const prevIso = getSimTodayIso();
+      simOffsetDays += delta;
+      const nextIso = getSimTodayIso();
+      document.getElementById("simDateInput").value = nextIso;
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Perubahan Waktu Simulasi", `${prevIso} → ${nextIso}`);
+    }
+
+    function setSimDateDirect(iso) {
+      if (!iso) return;
+      const prevIso = getSimTodayIso();
+      const baseMid = new Date(BASE_LIVE_DATE.getFullYear(), BASE_LIVE_DATE.getMonth(), BASE_LIVE_DATE.getDate());
+      simOffsetDays = Math.round((parseIsoLocal(iso) - baseMid) / 86400000);
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Tanggal Aktif Diubah", `${prevIso} → ${iso}`);
+    }
+
+    function resetSimToday() {
+      simOffsetDays = 0;
+      document.getElementById("simDateInput").value = getSimTodayIso();
+      renderTimelineStream();
+      renderDashboard();
+    }
+
+    function shiftStreamWindow(delta) {
+      const d = parseIsoLocal(streamStartDate);
+      d.setDate(d.getDate() + delta);
+      streamStartDate = toIsoLocal(d);
+      renderTimelineStream();
+    }
+
+    function setStreamZoom(px) {
+      streamDayWidth = px;
+      renderTimelineStream();
+    }
+
+    function getStreamDateRange(startIso, count) {
+      const arr = [], base = parseIsoLocal(startIso);
+      for (let i = 0; i < count; i++) arr.push(toIsoLocal(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)));
+      return arr;
+    }
+
+    function classifyScheduleRealTime(raw, startIso, endIso, simTodayIso) {
+      if (!raw) return { code: "AVAILABLE", label: "Kosong", badge: "Tersedia", css: "" };
+      const lower = raw.toLowerCase();
+      if (lower.includes("kancel")) return { code: "AVAILABLE", label: raw, badge: "Eks-Kancel", css: "" };
+      if (lower.includes("bodyrepair") || lower.includes("service") || lower.includes("srv") || lower.includes("off"))
+        return { code: "MAINTENANCE", label: raw, badge: "Bengkel / OFF", css: "bg-rose-500/25 border border-rose-500/60 text-rose-200" };
+      if (lower.includes("kontrak"))
+        return { code: "KONTRAK", label: raw, badge: "Kontrak", css: "bg-purple-500/25 border border-purple-500/60 text-purple-200" };
+      if (simTodayIso < startIso)
+        return { code: "PREORDER", label: raw, badge: "Preorder", css: "bg-sky-500/25 border border-sky-500/60 text-sky-200" };
+      if (simTodayIso >= startIso && simTodayIso <= endIso)
+        return { code: "LIVE", label: raw, badge: "Dipakai (Live)", css: "bg-amber-500/25 border border-amber-500/60 text-amber-200" };
+      return { code: "DONE", label: raw, badge: "Selesai", css: "bg-slate-700/60 border border-slate-500/50 text-slate-300" };
+    }
+
+    function buildContinuousBlocks(unitObj) {
+      const entries = Object.entries(unitObj.sched)
+        .filter(([, val]) => val && !val.toLowerCase().includes("kancel"))
+        .sort(([a], [b]) => a.localeCompare(b));
+      const blocks = [];
+      for (const [dateIso, raw] of entries) {
+        const prev = blocks[blocks.length - 1];
+        if (prev && prev.raw === raw) {
+          const nextDay = parseIsoLocal(prev.endDate);
+          nextDay.setDate(nextDay.getDate() + 1);
+          if (toIsoLocal(nextDay) === dateIso) {
+            prev.endDate = dateIso;
+            prev.daysCount += 1;
+            continue;
+          }
+        }
+        blocks.push({ startDate: dateIso, endDate: dateIso, daysCount: 1, raw });
+      }
+      return blocks;
+    }
+
+    function renderTimelineStream() {
+      if (!currentUser) return;
+      const vp = document.getElementById("streamViewport");
+      const isMaster = currentUser.role === "Master Aplikasi";
+      if (fleetData.length === 0) {
+        vp.innerHTML = `<div class="p-12 text-center space-y-3">
+          <div class="text-sm font-bold text-white">Belum Ada Unit Armada Terdaftar</div>
+          <p class="text-xs text-slate-400 max-w-md mx-auto">${isMaster ? "Klik tombol + Tambah Unit Armada atau Import Excel Jadwal untuk mulai mengisi jadwal." : "Unit armada belum ditambahkan oleh Master Admin."}</p>
+          ${isMaster ? `<div class="pt-2"><button onclick="openUnitModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">+ Tambah Unit Armada</button></div>` : ""}
+        </div>`;
+        return;
+      }
+
+      const dates = getStreamDateRange(streamStartDate, streamDaysSpan);
+      const simTodayIso = getSimTodayIso();
+      const totalTrackPx = dates.length * streamDayWidth;
+      const q = document.getElementById("searchUnit").value.trim().toLowerCase();
+      const cat = document.getElementById("filterCategory").value;
+      const daysName = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+      const monthsName = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const filtered = fleetData.filter(u =>
+        (cat === "ALL" || u.category === cat) &&
+        (!q || u.name.toLowerCase().includes(q) || Object.values(u.sched).some(v => String(v).toLowerCase().includes(q)))
+      );
+      const todayIndex = dates.indexOf(simTodayIso);
+      const nowLineLeft = todayIndex >= 0 ? (todayIndex * streamDayWidth) + (streamDayWidth / 2) : -1;
+
+      let html = `<div style="min-width: ${225 + totalTrackPx}px;"><div class="stream-header-sticky flex items-center">
+        <div class="stream-sticky-unit px-3 py-3 text-xs font-bold text-slate-300">UNIT ARMADA (${filtered.length})</div>
+        <div class="relative flex items-center" style="width: ${totalTrackPx}px; height: 48px;">`;
+      dates.forEach(d => {
+        const dt = parseIsoLocal(d), isLiveDay = d === simTodayIso;
+        html += `<div style="width: ${streamDayWidth}px;" class="px-2 text-center flex-shrink-0">
+          <div class="text-[10px] uppercase ${isLiveDay ? "text-emerald-400 font-bold" : "text-slate-400"}">${daysName[dt.getDay()]}${isLiveDay ? " • LIVE" : ""}</div>
+          <div class="text-xs font-bold ${isLiveDay ? "text-white" : "text-slate-300"}">${dt.getDate()} ${monthsName[dt.getMonth()]}</div>
+        </div>`;
+      });
+      html += `</div></div>`;
+
+      const windowStartObj = parseIsoLocal(dates[0]), windowEndObj = parseIsoLocal(dates[dates.length - 1]);
+      filtered.forEach(u => {
+        const blocks = buildContinuousBlocks(u);
+        html += `<div class="flex items-center"><div class="stream-sticky-unit px-3 py-2 border-b border-slate-800/70">
+          <div class="text-xs font-semibold text-white truncate">${u.name}</div><div class="text-[10px] text-slate-400">${u.id} • ${u.category}</div></div>
+          <div onclick="handleTrackClick(event, '${u.id}')" class="stream-track-lane" style="width: ${totalTrackPx}px;">
+          ${nowLineLeft >= 0 ? `<div class="stream-now-line" style="left: ${nowLineLeft}px;"></div>` : ""}`;
+        blocks.forEach(b => {
+          const bStart = parseIsoLocal(b.startDate), bEnd = parseIsoLocal(b.endDate);
+          if (bEnd < windowStartObj || bStart > windowEndObj) return;
+          const visStart = bStart < windowStartObj ? windowStartObj : bStart;
+          const visEnd   = bEnd > windowEndObj ? windowEndObj : bEnd;
+          const startIdx = Math.round((visStart - windowStartObj) / 86400000);
+          const spanDays = Math.round((visEnd - visStart) / 86400000) + 1;
+          const leftPx = startIdx * streamDayWidth + 4, widthPx = Math.max(44, spanDays * streamDayWidth - 8);
+          const status = classifyScheduleRealTime(b.raw, b.startDate, b.endDate, simTodayIso);
+          html += `<div onclick="event.stopPropagation(); openDetailModal('${u.id}', '${b.startDate}', '${b.endDate}')" class="stream-capsule ${status.css}" style="left: ${leftPx}px; width: ${widthPx}px;">
+            <span class="font-semibold truncate">${b.raw} (${b.daysCount}H)</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-black/30 whitespace-nowrap">${status.badge}</span></div>`;
+        });
+        html += `</div></div>`;
+      });
+      vp.innerHTML = html + `</div>`;
+    }
+
+    function handleTrackClick(event, unitId) {
+      if (dragMovedDistance > 6) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const dayOffset = Math.max(0, Math.min(streamDaysSpan - 1, Math.floor((event.clientX - rect.left) / streamDayWidth)));
+      const clickedDate = parseIsoLocal(streamStartDate);
+      clickedDate.setDate(clickedDate.getDate() + dayOffset);
+      openSlotModal(unitId, toIsoLocal(clickedDate));
+    }
+
+    function checkRangeConflict(unitObj, startIso, endIso, ignoreUnitId = null, ignoreStart = null, ignoreEnd = null) {
+      const s = parseIsoLocal(startIso), e = parseIsoLocal(endIso);
+      if (e < s) return "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.";
+      for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
+        const iso = toIsoLocal(d);
+        if (ignoreUnitId === unitObj.id && ignoreStart && ignoreEnd && iso >= ignoreStart && iso <= ignoreEnd) continue;
+        const existing = unitObj.sched[iso];
+        if (existing && !existing.toLowerCase().includes("kancel")) {
+          return `Jadwal bentrok pada ${iso}: unit ${unitObj.name} sudah terisi "${existing}".`;
+        }
+      }
+      return null;
+    }
+
+    function openSlotModal(unitId, dateStr) {
+      const u = fleetData.find(x => x.id === unitId);
+      activeSlotContext = { unitId, date: dateStr };
+      document.getElementById("slotModalTitle").textContent = `Jalur Kosong: ${u.name}`;
+      document.getElementById("slotModalSubtitle").textContent = `Tanggal diklik: ${dateStr}`;
+      document.getElementById("newStartDate").value = dateStr;
+      document.getElementById("newEndDate").value = dateStr;
+      document.getElementById("reschedTargetStart").value = dateStr;
+      document.getElementById("reschedTargetEnd").value = dateStr;
+      const sel = document.getElementById("reschedSourceSelect");
+      sel.innerHTML = "";
+      fleetData.forEach(unit => buildContinuousBlocks(unit).forEach(b => {
+        const opt = document.createElement("option");
+        opt.value = `${unit.id}|${b.startDate}|${b.endDate}`;
+        opt.textContent = `[${b.startDate} s/d ${b.endDate}] ${unit.name} — ${b.raw}`;
+        sel.appendChild(opt);
+      }));
+      switchSlotMode("new");
+      document.getElementById("slotModal").classList.remove("hidden");
+    }
+
+    function switchSlotMode(mode) {
+      const isNew = mode === "new";
+      document.getElementById("formNewPreorder").classList.toggle("hidden", !isNew);
+      document.getElementById("formReschedToSlot").classList.toggle("hidden", isNew);
+      document.getElementById("slotTabNew").className = isNew ? "py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white" : "py-1.5 text-xs font-semibold rounded-lg text-slate-400";
+      document.getElementById("slotTabResched").className = !isNew ? "py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-white" : "py-1.5 text-xs font-semibold rounded-lg text-slate-400";
+    }
+
+    function submitNewPreorder(event) {
+      event.preventDefault();
+      const u = fleetData.find(x => x.id === activeSlotContext.unitId);
+      const sIso = document.getElementById("newStartDate").value, eIso = document.getElementById("newEndDate").value;
+      const conflict = checkRangeConflict(u, sIso, eIso);
+      if (conflict) return alert(conflict);
+      const label = `${document.getElementById("newCustomerName").value.trim()}${document.getElementById("newPicCode").value} ${document.getElementById("newDriverOpt").value} ${document.getElementById("newDurationType").value}`.trim();
+      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) u.sched[toIsoLocal(d)] = label;
+      saveFleetDB(fleetData);
+      closeModal("slotModal");
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Jadwal Baru", `${u.name} (${sIso} s/d ${eIso}) → ${label}`);
+    }
+
+    function submitRescheduleToSlot(event) {
+      event.preventDefault();
+      const val = document.getElementById("reschedSourceSelect").value;
+      if (!val) return alert("Tidak ada jadwal aktif yang bisa dipindahkan.");
+      const [srcId, oldStart, oldEnd] = val.split("|");
+      const srcU = fleetData.find(x => x.id === srcId), dstU = fleetData.find(x => x.id === activeSlotContext.unitId);
+      const sIso = document.getElementById("reschedTargetStart").value, eIso = document.getElementById("reschedTargetEnd").value;
+      const conflict = checkRangeConflict(dstU, sIso, eIso, srcId, oldStart, oldEnd);
+      if (conflict) return alert(conflict);
+      const text = srcU.sched[oldStart];
+      for (let d = parseIsoLocal(oldStart); d <= parseIsoLocal(oldEnd); d.setDate(d.getDate() + 1)) delete srcU.sched[toIsoLocal(d)];
+      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) dstU.sched[toIsoLocal(d)] = text;
+      saveFleetDB(fleetData);
+      closeModal("slotModal");
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Reschedule Awal", `${text}: ${srcU.name} (${oldStart}) → ${dstU.name} (${sIso} s/d ${eIso})`);
+    }
+
+    function openDetailModal(unitId, startIso, endIso) {
+      const u = fleetData.find(x => x.id === unitId), rawText = u.sched[startIso];
+      const st = classifyScheduleRealTime(rawText, startIso, endIso, getSimTodayIso());
+      activeDetailContext = { unitId, startIso, endIso, rawText };
+      document.getElementById("detailInfoBox").innerHTML = `
+        <div>Unit Armada: <strong class="text-white">${u.name}</strong></div>
+        <div>Rentang Tanggal: <strong class="text-white">${startIso} s/d ${endIso}</strong></div>
+        <div>Penyewa / Ket: <strong class="text-indigo-300">${rawText}</strong></div>
+        <div>Status Real-Time: <strong class="text-emerald-300">${st.badge}</strong></div>`;
+      document.getElementById("editTargetUnit").innerHTML = fleetData.map(x => `<option value="${x.id}" ${x.id === unitId ? "selected" : ""}>${x.name}</option>`).join("");
+      document.getElementById("editTargetStart").value = startIso;
+      document.getElementById("editTargetEnd").value = endIso;
+      document.getElementById("detailModal").classList.remove("hidden");
+    }
+
+    function submitExistingReschedule(event) {
+      event.preventDefault();
+      const { unitId, startIso, endIso, rawText } = activeDetailContext;
+      const oldU = fleetData.find(x => x.id === unitId), newU = fleetData.find(x => x.id === document.getElementById("editTargetUnit").value);
+      const sIso = document.getElementById("editTargetStart").value, eIso = document.getElementById("editTargetEnd").value;
+      const conflict = checkRangeConflict(newU, sIso, eIso, oldU.id, startIso, endIso);
+      if (conflict) return alert(conflict);
+      for (let d = parseIsoLocal(startIso); d <= parseIsoLocal(endIso); d.setDate(d.getDate() + 1)) delete oldU.sched[toIsoLocal(d)];
+      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) newU.sched[toIsoLocal(d)] = rawText;
+      saveFleetDB(fleetData);
+      closeModal("detailModal");
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Schedule Ulang", `${rawText}: ${oldU.name} (${startIso}..${endIso}) → ${newU.name} (${sIso}..${eIso})`);
+    }
+
+    function cancelSelectedSchedule() {
+      const { unitId, startIso, endIso, rawText } = activeDetailContext;
+      const u = fleetData.find(x => x.id === unitId);
+      for (let d = parseIsoLocal(startIso); d <= parseIsoLocal(endIso); d.setDate(d.getDate() + 1)) delete u.sched[toIsoLocal(d)];
+      saveFleetDB(fleetData);
+      closeModal("detailModal");
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Jadwal Di-Cancel", `${u.name} (${startIso} s/d ${endIso}): "${rawText}" dibatalkan.`);
+    }
+
+    // =========================================================================
+    // 6. DASHBOARD REKAPAN & MANAJEMEN UNIT ARMADA
+    // =========================================================================
+    function switchMainView(view) {
+      if (view === "accounts" && (!currentUser || currentUser.role !== "Master Aplikasi")) {
+        alert("Akses ditolak!");
+        return;
+      }
+      ["planning", "dashboard", "accounts"].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== view);
+        document.getElementById(`nav-${v}`).className = v === view
+          ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white"
+          : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white";
+      });
+      if (view === "planning") renderTimelineStream();
+      if (view === "dashboard") renderDashboard();
+      if (view === "accounts") renderAccountsTable();
+    }
+
+    function renderDashboard() {
+      const simTodayIso = getSimTodayIso(), isMaster = currentUser && currentUser.role === "Master Aplikasi";
+      let booked = 0, avail = 0, maint = 0;
+      const wrapper = document.getElementById("dashboardTableWrapper");
+      if (fleetData.length === 0) {
+        document.getElementById("kpiTotal").textContent = "0";
+        document.getElementById("kpiBooked").textContent = "0";
+        document.getElementById("kpiAvailable").textContent = "0";
+        document.getElementById("kpiMaintenance").textContent = "0";
+        wrapper.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Belum ada unit armada yang didaftarkan.</div>`;
+        return;
+      }
+      let rowsHtml = "";
+      fleetData.forEach(u => {
+        const todaySt = classifyScheduleRealTime(u.sched[simTodayIso] || "", simTodayIso, simTodayIso, simTodayIso);
+        if (todaySt.code === "AVAILABLE") avail++;
+        else if (todaySt.code === "MAINTENANCE") maint++;
+        else booked++;
+        const blocks = buildContinuousBlocks(u);
+        const activeSummary = blocks.length
+          ? blocks.map(b => `${b.startDate.slice(5)} s/d ${b.endDate.slice(5)}: ${b.raw}`).join(" | ")
+          : "Belum ada jadwal";
+        rowsHtml += `<tr>
+          <td class="px-4 py-2.5 font-mono text-slate-400">${u.id}</td>
+          <td class="px-4 py-2.5 font-semibold text-white">${u.name}</td>
+          <td class="px-4 py-2.5">${u.category}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-slate-800 text-indigo-300">${todaySt.badge}</span></td>
+          <td class="px-4 py-2.5 text-amber-300 font-semibold">${blocks.length} order</td>
+          <td class="px-4 py-2.5 text-slate-300 truncate max-w-xs">${activeSummary}</td>
+          <td class="px-4 py-2.5 text-right space-x-1">${isMaster ? `<button onclick="openUnitModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px]">Edit</button> <button onclick="deleteUnit('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px]">Hapus</button>` : "-"}</td>
+        </tr>`;
+      });
+      document.getElementById("kpiTotal").textContent = fleetData.length;
+      document.getElementById("kpiBooked").textContent = booked;
+      document.getElementById("kpiAvailable").textContent = avail;
+      document.getElementById("kpiMaintenance").textContent = maint;
+      wrapper.innerHTML = `<table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
+        <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Unit Armada</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Status Hari Ini</th><th class="px-4 py-3">Total Order</th><th class="px-4 py-3">Rincian Jadwal</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+        </thead><tbody class="divide-y divide-slate-800">${rowsHtml}</tbody></table>`;
+    }
+
+    function openUnitModal(unitId = null) {
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      document.getElementById("editUnitId").value = unitId || "";
+      if (unitId) {
+        const u = fleetData.find(x => x.id === unitId);
+        document.getElementById("unitModalTitle").textContent = `Edit Unit: ${u.name}`;
+        document.getElementById("unitNameInput").value = u.name;
+        document.getElementById("unitCatInput").value = u.category;
+      } else {
+        document.getElementById("unitModalTitle").textContent = "Tambah Unit Armada Baru";
+        document.getElementById("unitNameInput").value = "";
+      }
+      document.getElementById("unitModal").classList.remove("hidden");
+    }
+
+    function submitUnitForm(event) {
+      event.preventDefault();
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      const id = document.getElementById("editUnitId").value;
+      const name = document.getElementById("unitNameInput").value.trim();
+      const cat = document.getElementById("unitCatInput").value;
+      if (id) {
+        const u = fleetData.find(x => x.id === id);
+        const old = u.name;
+        u.name = name;
+        u.category = cat;
+        pushToast("Perubahan Unit", `${old} → ${name} (${cat})`);
+      } else {
+        const newId = `U${String(fleetData.length + 1).padStart(2, "0")}`;
+        fleetData.push({ id: newId, name, category: cat, sched: {} });
+        pushToast("Unit Ditambahkan", `${newId} — ${name} (${cat})`);
+      }
+      saveFleetDB(fleetData);
+      closeModal("unitModal");
+      renderTimelineStream();
+      renderDashboard();
+    }
+
+    function deleteUnit(unitId) {
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      const u = fleetData.find(x => x.id === unitId);
+      if (!u || !confirm(`Hapus unit "${u.name}"?`)) return;
+      fleetData = fleetData.filter(x => x.id !== unitId);
+      saveFleetDB(fleetData);
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Unit Dihapus", `Unit ${u.name} dihapus.`);
+    }
+
+    function clearAllUnits() {
+      if (!currentUser || currentUser.role !== "Master Aplikasi") return;
+      if (!confirm("Kosongkan seluruh unit armada dan jadwal?")) return;
+      fleetData = [];
+      saveFleetDB(fleetData);
+      renderTimelineStream();
+      renderDashboard();
+      pushToast("Data Dikosongkan", "Seluruh unit dan jadwal telah dikosongkan.");
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function toggleNotifDrawer() { document.getElementById("notifDrawer").classList.toggle("hidden"); }
+
+    function pushToast(title, detail) {
+      const time = new Date().toLocaleTimeString("id-ID");
+      const actor = currentUser ? `${currentUser.username} (${currentUser.role})` : "Sistem";
+      activityLogs.unshift({ time, actor, title, detail });
+      const badge = document.getElementById("notifBadge");
+      badge.textContent = activityLogs.length;
+      badge.classList.remove("hidden");
+      document.getElementById("notifLogList").innerHTML = activityLogs.map(x => `
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+          <div class="flex justify-between text-[10px] text-slate-400"><span>${x.actor}</span><span>${x.time}</span></div>
+          <div class="font-semibold text-indigo-300">${x.title}</div>
+          <div class="text-slate-300">${x.detail}</div>
+        </div>`).join("");
+      const toast = document.createElement("div");
+      toast.className = "pointer-events-auto bg-slate-900 border border-indigo-500/50 rounded-xl p-3.5 shadow-2xl text-xs";
+      toast.innerHTML = `<div class="font-bold text-indigo-400">${title}</div><div class="text-slate-200 mt-0.5">${detail}</div>`;
+      document.getElementById("toastContainer").appendChild(toast);
+      setTimeout(() => toast.remove(), 4500);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      fleetData = getFleetDB();
+      checkAuthGuard();
+    });
+  </script>
 </body>
 </html>
