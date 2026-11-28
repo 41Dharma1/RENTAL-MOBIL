@@ -145,4 +145,94 @@ function renderAccountsTable() {
       <td class="px-4 py-2.5 font-mono text-[11px] text-emerald-400">${u.passwordHash.slice(0, 18)}...</td>
     </tr>
   `).join("");
+
+  const LOCAL_HASH_USERS_KEY = "rmo_registered_hashes_v1";
+
+function getCombinedEncryptedUsers() {
+  const baseUsers = typeof GITHUB_ENCRYPTED_USERS !== "undefined" ? GITHUB_ENCRYPTED_USERS : [];
+  let localUsers = [];
+  try {
+    localUsers = JSON.parse(safeStorage.get(LOCAL_HASH_USERS_KEY) || "[]");
+  } catch (e) {
+    localUsers = [];
+  }
+  return [...baseUsers, ...localUsers];
+}
+
+async function verifyEncryptedCredential(username, password) {
+  const uHash = await sha256Text(username.toLowerCase());
+  const pHash = await sha256Text(password);
+  return getCombinedEncryptedUsers().find(
+    u => u.usernameHash === uHash && u.passwordHash === pHash
+  ) || null;
+}
+
+function switchAuthTab(tab) {
+  const isLogin = tab === "login";
+  document.getElementById("formLogin")?.classList.toggle("hidden", !isLogin);
+  document.getElementById("formRegister")?.classList.toggle("hidden", isLogin);
+
+  const loginBtn = document.getElementById("tabLoginBtn");
+  const regBtn = document.getElementById("tabRegBtn");
+  if (loginBtn && regBtn) {
+    loginBtn.className = isLogin
+      ? "py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white transition"
+      : "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition";
+    regBtn.className = !isLogin
+      ? "py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white transition"
+      : "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition";
+  }
+}
+
+async function handleRegister(event) {
+  event.preventDefault();
+  const fullname = document.getElementById("regFullname").value.trim();
+  const username = document.getElementById("regUsername").value.trim().toLowerCase();
+  const role     = document.getElementById("regRole").value;
+  const password = document.getElementById("regPassword").value;
+  const confirm  = document.getElementById("regPasswordConfirm").value;
+  const regAlert = document.getElementById("regAlert");
+
+  if (password !== confirm) {
+    regAlert.textContent = "Konfirmasi password tidak cocok.";
+    regAlert.className = "text-xs p-3 rounded-xl border bg-rose-500/15 border-rose-500/40 text-rose-200";
+    regAlert.classList.remove("hidden");
+    return;
+  }
+
+  const usernameHash = await sha256Text(username);
+  const passwordHash = await sha256Text(password);
+  const allUsers = getCombinedEncryptedUsers();
+
+  if (allUsers.some(u => u.usernameHash === usernameHash)) {
+    regAlert.textContent = `Username "${username}" sudah terdaftar.`;
+    regAlert.className = "text-xs p-3 rounded-xl border bg-rose-500/15 border-rose-500/40 text-rose-200";
+    regAlert.classList.remove("hidden");
+    return;
+  }
+
+  const newUser = {
+    id: `USR-${String(allUsers.length + 1).padStart(3, "0")}`,
+    fullname,
+    usernameHash,
+    passwordHash,
+    role
+  };
+
+  const savedLocal = JSON.parse(safeStorage.get(LOCAL_HASH_USERS_KEY) || "[]");
+  savedLocal.push(newUser);
+  safeStorage.set(LOCAL_HASH_USERS_KEY, JSON.stringify(savedLocal));
+
+  regAlert.classList.add("hidden");
+  event.target.reset();
+  switchAuthTab("login");
+  document.getElementById("loginUsername").value = username;
+
+  const loginAlert = document.getElementById("loginAlert");
+  if (loginAlert) {
+    loginAlert.textContent = `Registrasi berhasil untuk ${fullname} (${role}). Silakan masuk dengan password Anda.`;
+    loginAlert.className = "text-xs p-3 rounded-xl border bg-emerald-500/15 border-emerald-500/40 text-emerald-200";
+    loginAlert.classList.remove("hidden");
+  }
+}
 }
