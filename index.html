@@ -289,23 +289,16 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <input id="searchUnit" type="text" oninput="renderTimelineStream()" placeholder="Cari unit / penyewa..."
-              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-44" />
+              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-48" />
             <select id="filterCategory" onchange="renderTimelineStream()"
               class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-              <option value="ALL">Semua Jenis Unit</option>
-              <option value="ARMADA UTAMA">Armada Utama</option>
-              <option value="MOTOR">Motor</option>
-              <option value="MOBIL LUAR">Mobil Luar</option>
-            </select>
-            <select id="filterStatusCategory" onchange="renderTimelineStream()"
-              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-              <option value="ALL">Semua Kategori Jadwal</option>
-              <option value="LIVE">Dipakai (Live)</option>
-              <option value="PREORDER">Preorder</option>
-              <option value="DONE">Selesai</option>
-              <option value="KONTRAK">Kontrak</option>
-              <option value="MAINTENANCE">Bengkel / OFF</option>
-              <option value="AVAILABLE">Jalur Kosong</option>
+              <option value="ALL">Semua Kategori</option>
+              <option value="Dipakai (Live)">Dipakai (Live)</option>
+              <option value="Preorder">Preorder</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Kontrak">Kontrak</option>
+              <option value="Bengkel / OFF">Bengkel / OFF</option>
+              <option value="Jalur Kosong">Jalur Kosong</option>
             </select>
             <button id="btnAddUnitPlanning" onclick="openUnitModal()"
               class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
@@ -325,35 +318,16 @@
           </div>
         </div>
 
-        <!-- KATEGORI / LEGENDA WARNA (KLIK UNTUK FILTER KATEGORI JADWAL) -->
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="selectStatusCategory('LIVE')"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-800/80 transition">
-              <span class="w-3 h-3 rounded-full bg-amber-500"></span> Dipakai (Live)
-            </button>
-            <button type="button" onclick="selectStatusCategory('PREORDER')"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-800/80 transition">
-              <span class="w-3 h-3 rounded-full bg-sky-500"></span> Preorder
-            </button>
-            <button type="button" onclick="selectStatusCategory('DONE')"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-800/80 transition">
-              <span class="w-3 h-3 rounded-full bg-slate-500"></span> Selesai
-            </button>
-            <button type="button" onclick="selectStatusCategory('KONTRAK')"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-800/80 transition">
-              <span class="w-3 h-3 rounded-full bg-purple-500"></span> Kontrak
-            </button>
-            <button type="button" onclick="selectStatusCategory('MAINTENANCE')"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-800/80 transition">
-              <span class="w-3 h-3 rounded-full bg-rose-500"></span> Bengkel / OFF
-            </button>
-            <button type="button" onclick="selectStatusCategory('AVAILABLE')"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-800/80 transition">
-              <span class="w-3 h-3 rounded-full bg-emerald-500"></span> Jalur Kosong (Klik untuk Isi)
-            </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="button" onclick="quickFilterStream('Dipakai (Live)')" class="inline-flex items-center gap-1.5 hover:underline"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Dipakai (Live)</button>
+            <button type="button" onclick="quickFilterStream('Preorder')" class="inline-flex items-center gap-1.5 hover:underline"><span class="w-3 h-3 rounded-full bg-sky-500"></span> Preorder</button>
+            <button type="button" onclick="quickFilterStream('Selesai')" class="inline-flex items-center gap-1.5 hover:underline"><span class="w-3 h-3 rounded-full bg-slate-500"></span> Selesai</button>
+            <button type="button" onclick="quickFilterStream('Kontrak')" class="inline-flex items-center gap-1.5 hover:underline"><span class="w-3 h-3 rounded-full bg-purple-500"></span> Kontrak</button>
+            <button type="button" onclick="quickFilterStream('Bengkel / OFF')" class="inline-flex items-center gap-1.5 hover:underline"><span class="w-3 h-3 rounded-full bg-rose-500"></span> Bengkel / OFF</button>
+            <button type="button" onclick="quickFilterStream('Jalur Kosong')" class="inline-flex items-center gap-1.5 hover:underline"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> Jalur Kosong (Klik untuk Isi)</button>
           </div>
-          <span class="text-slate-400 italic">Geser (drag/swipe) stream secara horizontal untuk menelusuri tanggal</span>
+          <span class="text-slate-400 italic">Klik legenda di atas untuk filter cepat • Geser stream secara horizontal</span>
         </div>
 
         <div id="streamViewport" class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto overflow-y-auto max-h-[66vh] shadow-xl select-none cursor-grab"></div>
@@ -361,45 +335,79 @@
 
       <!-- VIEW B: REKAPAN DASHBOARD -->
       <section id="view-dashboard" class="hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-semibold text-indigo-400">Periode Total Per Bulan:</span>
-            <input id="recapMonthInput" type="month" onchange="renderDashboard()"
-              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-            <button onclick="syncRecapMonthWithSim()"
-              class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">
-              Ikuti Tanggal Aktif
-            </button>
+        <!-- REKAP ORDER SETIAP BULAN (12 BULAN JAN - DES) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-white">Rekap Order Setiap Bulan</h3>
+              <p class="text-xs text-slate-400">Klik bulan di bawah untuk menyaring daftar order per bulan, atau pilih Semua Bulan</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="recapYearSelect" onchange="renderDashboard()"
+                class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-semibold">
+                <option value="2025">Tahun 2025</option>
+                <option value="2026" selected>Tahun 2026</option>
+                <option value="2027">Tahun 2027</option>
+              </select>
+              <select id="recapMonthSelect" onchange="renderDashboard()"
+                class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-semibold">
+                <option value="ALL">Semua Bulan (Jan - Des)</option>
+                <option value="01">Januari</option>
+                <option value="02">Februari</option>
+                <option value="03">Maret</option>
+                <option value="04">April</option>
+                <option value="05">Mei</option>
+                <option value="06">Juni</option>
+                <option value="07">Juli</option>
+                <option value="08">Agustus</option>
+                <option value="09">September</option>
+                <option value="10">Oktober</option>
+                <option value="11">November</option>
+                <option value="12">Desember</option>
+              </select>
+              <select id="dashCategoryFilter" onchange="renderDashboard()"
+                class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                <option value="ALL">Semua Kategori</option>
+                <option value="Dipakai (Live)">Dipakai (Live)</option>
+                <option value="Preorder">Preorder</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Kontrak">Kontrak</option>
+                <option value="Bengkel / OFF">Bengkel / OFF</option>
+                <option value="Jalur Kosong">Jalur Kosong</option>
+              </select>
+            </div>
           </div>
-          <div id="monthlySummaryText" class="text-xs text-slate-300 font-medium">
-            Total Order Bulan Ini: <strong id="monthlyOrderCount" class="text-amber-300">0</strong> • Total Hari Terjadwal Bulan Ini: <strong id="monthlyDaysCount" class="text-emerald-300">0 hari</strong>
-          </div>
+
+          <!-- GRID 12 BULAN -->
+          <div id="monthlyCardsGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
         </div>
 
+        <!-- KPI HARIAN -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
             <div class="text-xs text-slate-400">Total Armada</div>
             <div id="kpiTotal" class="text-2xl font-bold text-white mt-1">0</div>
           </div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div class="text-xs text-slate-400">Terjadwal / Dipakai</div>
+            <div class="text-xs text-slate-400">Dipakai / Terjadwal Hari Ini</div>
             <div id="kpiBooked" class="text-2xl font-bold text-amber-400 mt-1">0</div>
           </div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div class="text-xs text-slate-400">Tersedia Hari Ini</div>
+            <div class="text-xs text-slate-400">Jalur Kosong Hari Ini</div>
             <div id="kpiAvailable" class="text-2xl font-bold text-emerald-400 mt-1">0</div>
           </div>
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div class="text-xs text-slate-400">Bengkel / OFF</div>
+            <div class="text-xs text-slate-400">Bengkel / OFF Hari Ini</div>
             <div id="kpiMaintenance" class="text-2xl font-bold text-rose-400 mt-1">0</div>
           </div>
         </div>
 
+        <!-- TABEL REKAPAN -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
           <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-sm text-white">Rekapan Unit Armada & Total Per Bulan</h3>
-              <p class="text-xs text-slate-400">Sinkron real-time dengan Menu Planning & filter bulan</p>
+              <h3 class="font-bold text-sm text-white">Rekapan Unit Armada & Sebaran Order Per Bulan</h3>
+              <p id="recapTableSubtitle" class="text-xs text-slate-400">Menampilkan total order setiap bulan dan rincian kategori</p>
             </div>
             <div class="flex items-center gap-2">
               <button id="btnClearUnits" onclick="clearAllUnits()"
@@ -462,7 +470,7 @@
     </main>
   </div>
 
-  <!-- MODAL 1: INPUT PREORDER / RESCHEDULE KE JALUR KOSONG -->
+  <!-- MODAL 1: INPUT PREORDER / RESCHEDULE KE JALUR KOSONG (PIC DIGANTI OPSI KATEGORI) -->
   <div id="slotModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
       <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
@@ -496,23 +504,22 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div>
-            <label class="block text-xs text-slate-300 mb-1">Kategori Unit</label>
-            <select id="newCategorySelect" onchange="populatePicByCategory(this.value)"
-              class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-              <option value="ARMADA UTAMA">ARMADA UTAMA</option>
-              <option value="MOTOR">MOTOR</option>
-              <option value="MOBIL LUAR">MOBIL LUAR</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-300 mb-1">Nama Penyewa / Ket</label>
-            <input id="newCustomerName" type="text" required placeholder="Contoh: Rizal / Kontrak PT / OFF"
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-300 mb-1">Nama Penyewa / Keterangan</label>
+            <input id="newCustomerName" type="text" required placeholder="Contoh: Rio / PT Maju / Ganti Oli"
               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
           </div>
           <div>
-            <label class="block text-xs text-slate-300 mb-1">PIC (Sesuai Kategori)</label>
-            <select id="newPicCode" class="w-full px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
+            <label class="block text-xs text-slate-300 mb-1">Kategori</label>
+            <select id="newCategorySelect"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="AUTO">Otomatis (Tanggal)</option>
+              <option value="Dipakai (Live)">Dipakai (Live)</option>
+              <option value="Preorder">Preorder</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Kontrak">Kontrak</option>
+              <option value="Bengkel / OFF">Bengkel / OFF</option>
+            </select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -560,7 +567,7 @@
     </div>
   </div>
 
-  <!-- MODAL 2: KELOLA KAPSUL JADWAL -->
+  <!-- MODAL 2: KELOLA KAPSUL JADWAL (UBAH KATEGORI / RESCHEDULE / CANCEL) -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
@@ -570,10 +577,23 @@
       <div class="p-5 space-y-4">
         <div id="detailInfoBox" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1"></div>
         <form onsubmit="submitExistingReschedule(event)" class="space-y-3 border-t border-slate-800 pt-3">
-          <div class="text-xs font-semibold text-indigo-400">Schedule Ulang (Pindah Unit / Rentang Tanggal)</div>
-          <div>
-            <label class="block text-xs text-slate-300 mb-1">Unit Tujuan</label>
-            <select id="editTargetUnit" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
+          <div class="text-xs font-semibold text-indigo-400">Ubah Kategori / Reschedule Jadwal</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Unit Tujuan</label>
+              <select id="editTargetUnit" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Kategori</label>
+              <select id="editTargetCategory" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                <option value="AUTO">Otomatis (Tanggal)</option>
+                <option value="Dipakai (Live)">Dipakai (Live)</option>
+                <option value="Preorder">Preorder</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Kontrak">Kontrak</option>
+                <option value="Bengkel / OFF">Bengkel / OFF</option>
+              </select>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -592,7 +612,7 @@
             </button>
             <button type="submit"
               class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
-              Simpan Reschedule
+              Simpan Perubahan
             </button>
           </div>
         </form>
@@ -611,15 +631,18 @@
         <input id="editUnitId" type="hidden" />
         <div>
           <label class="block text-xs text-slate-300 mb-1">Nama / Plat Unit Armada</label>
-          <input id="unitNameInput" type="text" required placeholder="Contoh: SG - Innova Reborn AT"
+          <input id="unitNameInput" type="text" required placeholder="Contoh: SG - Hiace Premio"
             class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
         </div>
         <div>
-          <label class="block text-xs text-slate-300 mb-1">Kategori</label>
+          <label class="block text-xs text-slate-300 mb-1">Kategori Default Unit</label>
           <select id="unitCatInput" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-            <option value="ARMADA UTAMA">ARMADA UTAMA</option>
-            <option value="MOTOR">MOTOR</option>
-            <option value="MOBIL LUAR">MOBIL LUAR</option>
+            <option value="Jalur Kosong">Jalur Kosong</option>
+            <option value="Dipakai (Live)">Dipakai (Live)</option>
+            <option value="Preorder">Preorder</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Kontrak">Kontrak</option>
+            <option value="Bengkel / OFF">Bengkel / OFF</option>
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -682,33 +705,36 @@
 
   <script>
     // =========================================================================
-    // 1. DATABASE AWAL KOSONG, PEMETAAN PIC PER KATEGORI & PENYIMPANAN AMAN
+    // 1. DATABASE AWAL KOSONG & PENYIMPANAN AMAN
     // =========================================================================
     const GITHUB_ENCRYPTED_USERS = [];
     const LOCAL_HASH_USERS_KEY   = "rmo_registered_hashes_v1";
     const SESSION_KEY            = "rmo_active_session_v1";
     const FLEET_DB_KEY           = "pmj_fleet_schedule_v1";
+    const DEFAULT_UNIT_CATEGORY  = "Jalur Kosong";
 
-    const PIC_BY_CATEGORY = {
-      "ARMADA UTAMA": [
-        { value: "(Q)", label: "(Q) — Armada Utama" },
-        { value: "(T)", label: "(T) — Armada Utama" },
-        { value: "(G)", label: "(G) — Armada Utama" },
-        { value: "(A)", label: "(A) — Armada Utama" },
-        { value: "(R)", label: "(R) — Armada Utama" },
-        { value: "",    label: "- (Tanpa PIC)" }
-      ],
-      "MOTOR": [
-        { value: "(Q)", label: "(Q) — PIC Motor" },
-        { value: "(T)", label: "(T) — PIC Motor" },
-        { value: "",    label: "- (Tanpa PIC)" }
-      ],
-      "MOBIL LUAR": [
-        { value: "(T)", label: "(T) — Mobil Luar / Partner" },
-        { value: "(Q)", label: "(Q) — Mobil Luar / Partner" },
-        { value: "(G)", label: "(G) — Mobil Luar / Partner" },
-        { value: "",    label: "- (Tanpa PIC)" }
-      ]
+    const MONTH_NAMES_ID = [
+      { num: "01", short: "Jan", full: "Januari" },
+      { num: "02", short: "Feb", full: "Februari" },
+      { num: "03", short: "Mar", full: "Maret" },
+      { num: "04", short: "Apr", full: "April" },
+      { num: "05", short: "Mei", full: "Mei" },
+      { num: "06", short: "Jun", full: "Juni" },
+      { num: "07", short: "Jul", full: "Juli" },
+      { num: "08", short: "Agu", full: "Agustus" },
+      { num: "09", short: "Sep", full: "September" },
+      { num: "10", short: "Okt", full: "Oktober" },
+      { num: "11", short: "Nov", full: "November" },
+      { num: "12", short: "Des", full: "Desember" }
+    ];
+
+    const CATEGORY_STYLES = {
+      "Dipakai (Live)": { code: "LIVE",        css: "bg-amber-500/25 border border-amber-500/60 text-amber-200",   pill: "bg-amber-500/20 text-amber-300 border border-amber-500/40" },
+      "Preorder":       { code: "PREORDER",    css: "bg-sky-500/25 border border-sky-500/60 text-sky-200",         pill: "bg-sky-500/20 text-sky-300 border border-sky-500/40" },
+      "Selesai":        { code: "DONE",        css: "bg-slate-700/60 border border-slate-500/50 text-slate-300",   pill: "bg-slate-800 text-slate-300 border border-slate-600/50" },
+      "Kontrak":        { code: "KONTRAK",     css: "bg-purple-500/25 border border-purple-500/60 text-purple-200",pill: "bg-purple-500/20 text-purple-300 border border-purple-500/40" },
+      "Bengkel / OFF":  { code: "MAINTENANCE", css: "bg-rose-500/25 border border-rose-500/60 text-rose-200",      pill: "bg-rose-500/20 text-rose-300 border border-rose-500/40" },
+      "Jalur Kosong":   { code: "AVAILABLE",   css: "",                                                            pill: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" }
     };
 
     const memoryFallback = {};
@@ -777,23 +803,40 @@
     }
     function saveFleetDB(list) { safeStorage.set(FLEET_DB_KEY, JSON.stringify(list)); }
 
-    function populatePicByCategory(category, selectedPic = null) {
-      const sel = document.getElementById("newPicCode");
-      if (!sel) return;
-      const list = PIC_BY_CATEGORY[category] || PIC_BY_CATEGORY["ARMADA UTAMA"];
-      sel.innerHTML = list.map(item => `<option value="${item.value}">${item.label}</option>`).join("");
-      if (selectedPic !== null && list.some(i => i.value === selectedPic)) {
-        sel.value = selectedPic;
-      } else {
-        sel.value = list[0]?.value ?? "";
-      }
+    function normalizeCategoryName(cat) {
+      if (!cat) return "AUTO";
+      const c = String(cat).trim();
+      if (CATEGORY_STYLES[c]) return c;
+      const low = c.toLowerCase();
+      if (low.includes("live") || low.includes("dipakai")) return "Dipakai (Live)";
+      if (low.includes("preorder")) return "Preorder";
+      if (low.includes("selesai")) return "Selesai";
+      if (low.includes("kontrak")) return "Kontrak";
+      if (low.includes("bengkel") || low.includes("off")) return "Bengkel / OFF";
+      if (low.includes("kosong")) return "Jalur Kosong";
+      return "AUTO";
     }
 
-    function selectStatusCategory(code) {
-      const sel = document.getElementById("filterStatusCategory");
-      if (!sel) return;
-      sel.value = sel.value === code ? "ALL" : code;
-      renderTimelineStream();
+    function parseSchedEntry(rawVal) {
+      if (!rawVal) return null;
+      if (typeof rawVal === "object") {
+        const text = String(rawVal.text || "").trim();
+        if (!text || text.toLowerCase().includes("kancel")) return null;
+        return { text, category: normalizeCategoryName(rawVal.category) };
+      }
+      const str = String(rawVal).trim();
+      if (!str || str.toLowerCase().includes("kancel")) return null;
+      const m = str.match(/^\[(Dipakai \(Live\)|Preorder|Selesai|Kontrak|Bengkel \/ OFF)\]\s*(.+)$/i);
+      if (m) {
+        return { text: m[2].trim(), category: normalizeCategoryName(m[1]) };
+      }
+      return { text: str, category: "AUTO" };
+    }
+
+    function serializeSchedForExcel(rawVal) {
+      const entry = parseSchedEntry(rawVal);
+      if (!entry) return "";
+      return entry.category && entry.category !== "AUTO" ? `[${entry.category}] ${entry.text}` : entry.text;
     }
 
     // =========================================================================
@@ -982,7 +1025,7 @@
         document.getElementById("btnClearUnits").classList.toggle("hidden", !isMaster);
 
         fleetData = getFleetDB();
-        syncRecapMonthWithSim();
+        document.getElementById("recapYearSelect").value = getSimTodayIso().slice(0, 4);
         switchMainView("planning");
         initClockAndStream();
         renderDashboard();
@@ -1156,7 +1199,7 @@
       const wb = XLSX.utils.book_new();
       const dates = getStreamDateRange(streamStartDate, 30);
       const aoa = [["UNIT", "KATEGORI", ...dates]];
-      fleetData.forEach(u => aoa.push([u.name, u.category, ...dates.map(d => u.sched[d] || "")]));
+      fleetData.forEach(u => aoa.push([u.name, u.category, ...dates.map(d => serializeSchedForExcel(u.sched[d]))]));
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       XLSX.utils.book_append_sheet(wb, ws, "JADWAL_ARMADA");
       XLSX.writeFile(wb, "JADWAL_PMJ_2026_Armada.xlsx");
@@ -1193,15 +1236,15 @@
           for (let r = dateRowIdx + 1; r < rows.length; r++) {
             const uName = String(rows[r][0] || "").trim();
             if (!uName || uName.toUpperCase() === "UNIT") continue;
-            const uCat = hasCategoryCol ? (String(rows[r][1] || "ARMADA UTAMA").trim().toUpperCase()) : "ARMADA UTAMA";
+            const uCat = hasCategoryCol ? (String(rows[r][1] || DEFAULT_UNIT_CATEGORY).trim()) : DEFAULT_UNIT_CATEGORY;
             let uObj = fleetData.find(u => u.name.toLowerCase() === uName.toLowerCase());
             if (!uObj) {
               uObj = { id: `U${String(fleetData.length + 1).padStart(2, "0")}`, name: uName, category: uCat, sched: {} };
               fleetData.push(uObj);
             }
             Object.entries(colDates).forEach(([cIdx, dStr]) => {
-              const v = String(rows[r][cIdx] || "").trim();
-              if (v) uObj.sched[dStr] = v;
+              const parsed = parseSchedEntry(rows[r][cIdx]);
+              if (parsed) uObj.sched[dStr] = parsed;
             });
           }
           saveFleetDB(fleetData);
@@ -1215,7 +1258,7 @@
     }
 
     // =========================================================================
-    // 5. RMO Line Schedule STREAM & LOGIKA ANTI-BENTROK
+    // 5. RMO Line Schedule STREAM & LOGIKA KATEGORI AKTIF
     // =========================================================================
     function getSimNow() {
       const now = new Date(BASE_LIVE_DATE.getTime() + (Date.now() - APP_BOOT_TIME));
@@ -1223,11 +1266,6 @@
       return now;
     }
     function getSimTodayIso() { return toIsoLocal(getSimNow()); }
-
-    function syncRecapMonthWithSim() {
-      const mInput = document.getElementById("recapMonthInput");
-      if (mInput) mInput.value = getSimTodayIso().slice(0, 7);
-    }
 
     function initClockAndStream() {
       const simInput = document.getElementById("simDateInput");
@@ -1279,7 +1317,6 @@
       simOffsetDays += delta;
       const nextIso = getSimTodayIso();
       document.getElementById("simDateInput").value = nextIso;
-      syncRecapMonthWithSim();
       renderTimelineStream();
       renderDashboard();
       pushToast("Perubahan Waktu Simulasi", `${prevIso} → ${nextIso}`);
@@ -1290,7 +1327,6 @@
       const prevIso = getSimTodayIso();
       const baseMid = new Date(BASE_LIVE_DATE.getFullYear(), BASE_LIVE_DATE.getMonth(), BASE_LIVE_DATE.getDate());
       simOffsetDays = Math.round((parseIsoLocal(iso) - baseMid) / 86400000);
-      syncRecapMonthWithSim();
       renderTimelineStream();
       renderDashboard();
       pushToast("Tanggal Aktif Diubah", `${prevIso} → ${iso}`);
@@ -1299,7 +1335,6 @@
     function resetSimToday() {
       simOffsetDays = 0;
       document.getElementById("simDateInput").value = getSimTodayIso();
-      syncRecapMonthWithSim();
       renderTimelineStream();
       renderDashboard();
     }
@@ -1316,35 +1351,63 @@
       renderTimelineStream();
     }
 
+    function quickFilterStream(cat) {
+      const sel = document.getElementById("filterCategory");
+      if (!sel) return;
+      sel.value = sel.value === cat ? "ALL" : cat;
+      renderTimelineStream();
+    }
+
     function getStreamDateRange(startIso, count) {
       const arr = [], base = parseIsoLocal(startIso);
       for (let i = 0; i < count; i++) arr.push(toIsoLocal(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)));
       return arr;
     }
 
-    function classifyScheduleRealTime(raw, startIso, endIso, simTodayIso) {
-      if (!raw) return { code: "AVAILABLE", label: "Kosong", badge: "Tersedia", css: "" };
-      const lower = raw.toLowerCase();
-      if (lower.includes("kancel")) return { code: "AVAILABLE", label: raw, badge: "Eks-Kancel", css: "" };
-      if (lower.includes("bodyrepair") || lower.includes("service") || lower.includes("srv") || lower.includes("off"))
-        return { code: "MAINTENANCE", label: raw, badge: "Bengkel / OFF", css: "bg-rose-500/25 border border-rose-500/60 text-rose-200" };
-      if (lower.includes("kontrak"))
-        return { code: "KONTRAK", label: raw, badge: "Kontrak", css: "bg-purple-500/25 border border-purple-500/60 text-purple-200" };
-      if (simTodayIso < startIso)
-        return { code: "PREORDER", label: raw, badge: "Preorder", css: "bg-sky-500/25 border border-sky-500/60 text-sky-200" };
-      if (simTodayIso >= startIso && simTodayIso <= endIso)
-        return { code: "LIVE", label: raw, badge: "Dipakai (Live)", css: "bg-amber-500/25 border border-amber-500/60 text-amber-200" };
-      return { code: "DONE", label: raw, badge: "Selesai", css: "bg-slate-700/60 border border-slate-500/50 text-slate-300" };
+    function classifyScheduleRealTime(rawVal, startIso, endIso, simTodayIso) {
+      const entry = parseSchedEntry(rawVal);
+      if (!entry) {
+        return { code: "AVAILABLE", label: "Kosong", badge: "Jalur Kosong", css: "", pill: CATEGORY_STYLES["Jalur Kosong"].pill, explicitCat: "AUTO" };
+      }
+
+      // 1. Jika kategori dipilih eksplisit oleh pengguna
+      if (entry.category && entry.category !== "AUTO" && CATEGORY_STYLES[entry.category]) {
+        const st = CATEGORY_STYLES[entry.category];
+        return { code: st.code, label: entry.text, badge: entry.category, css: st.css, pill: st.pill, explicitCat: entry.category };
+      }
+
+      // 2. Deteksi otomatis berdasarkan kata kunci atau rentang tanggal aktif
+      const lower = entry.text.toLowerCase();
+      if (lower.includes("bodyrepair") || lower.includes("service") || lower.includes("srv") || lower.includes("bengkel") || lower.includes("off")) {
+        const st = CATEGORY_STYLES["Bengkel / OFF"];
+        return { code: st.code, label: entry.text, badge: "Bengkel / OFF", css: st.css, pill: st.pill, explicitCat: "AUTO" };
+      }
+      if (lower.includes("kontrak")) {
+        const st = CATEGORY_STYLES["Kontrak"];
+        return { code: st.code, label: entry.text, badge: "Kontrak", css: st.css, pill: st.pill, explicitCat: "AUTO" };
+      }
+      if (simTodayIso < startIso) {
+        const st = CATEGORY_STYLES["Preorder"];
+        return { code: st.code, label: entry.text, badge: "Preorder", css: st.css, pill: st.pill, explicitCat: "AUTO" };
+      }
+      if (simTodayIso >= startIso && simTodayIso <= endIso) {
+        const st = CATEGORY_STYLES["Dipakai (Live)"];
+        return { code: st.code, label: entry.text, badge: "Dipakai (Live)", css: st.css, pill: st.pill, explicitCat: "AUTO" };
+      }
+      const st = CATEGORY_STYLES["Selesai"];
+      return { code: st.code, label: entry.text, badge: "Selesai", css: st.css, pill: st.pill, explicitCat: "AUTO" };
     }
 
     function buildContinuousBlocks(unitObj) {
       const entries = Object.entries(unitObj.sched)
-        .filter(([, val]) => val && !val.toLowerCase().includes("kancel"))
-        .sort(([a], [b]) => a.localeCompare(b));
+        .map(([dateIso, rawVal]) => ({ dateIso, entry: parseSchedEntry(rawVal) }))
+        .filter(x => x.entry !== null)
+        .sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+
       const blocks = [];
-      for (const [dateIso, raw] of entries) {
+      for (const { dateIso, entry } of entries) {
         const prev = blocks[blocks.length - 1];
-        if (prev && prev.raw === raw) {
+        if (prev && prev.text === entry.text && prev.category === entry.category) {
           const nextDay = parseIsoLocal(prev.endDate);
           nextDay.setDate(nextDay.getDate() + 1);
           if (toIsoLocal(nextDay) === dateIso) {
@@ -1353,29 +1416,26 @@
             continue;
           }
         }
-        blocks.push({ startDate: dateIso, endDate: dateIso, daysCount: 1, raw });
+        blocks.push({ startDate: dateIso, endDate: dateIso, daysCount: 1, text: entry.text, category: entry.category });
       }
       return blocks;
     }
 
-    function getMonthlyUnitStats(unitObj, yearMonth) {
-      if (!yearMonth) return { orders: 0, days: 0 };
-      const monthDates = Object.entries(unitObj.sched)
-        .filter(([d, val]) => d.startsWith(yearMonth) && val && !val.toLowerCase().includes("kancel"))
-        .map(([d]) => d)
-        .sort();
-      if (monthDates.length === 0) return { orders: 0, days: 0 };
-
-      let orders = 1;
-      for (let i = 1; i < monthDates.length; i++) {
-        const prevDate = parseIsoLocal(monthDates[i - 1]);
-        prevDate.setDate(prevDate.getDate() + 1);
-        const sameText = unitObj.sched[monthDates[i]] === unitObj.sched[monthDates[i - 1]];
-        if (!(toIsoLocal(prevDate) === monthDates[i] && sameText)) {
-          orders++;
-        }
+    function getUnitActiveBadgeToday(unitObj, simTodayIso) {
+      const blocks = buildContinuousBlocks(unitObj);
+      const todayBlock = blocks.find(b => simTodayIso >= b.startDate && simTodayIso <= b.endDate);
+      if (todayBlock) {
+        return classifyScheduleRealTime(todayBlock, todayBlock.startDate, todayBlock.endDate, simTodayIso);
       }
-      return { orders, days: monthDates.length };
+      return classifyScheduleRealTime(null, simTodayIso, simTodayIso, simTodayIso);
+    }
+
+    function matchesCategoryFilter(unitObj, selectedCategory, simTodayIso) {
+      if (selectedCategory === "ALL") return true;
+      const todaySt = getUnitActiveBadgeToday(unitObj, simTodayIso);
+      if (todaySt.badge === selectedCategory) return true;
+      const blocks = buildContinuousBlocks(unitObj);
+      return blocks.some(b => classifyScheduleRealTime(b, b.startDate, b.endDate, simTodayIso).badge === selectedCategory);
     }
 
     function renderTimelineStream() {
@@ -1396,24 +1456,17 @@
       const totalTrackPx = dates.length * streamDayWidth;
       const q = document.getElementById("searchUnit").value.trim().toLowerCase();
       const cat = document.getElementById("filterCategory").value;
-      const statusCat = document.getElementById("filterStatusCategory")?.value || "ALL";
       const daysName = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
       const monthsName = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
       const filtered = fleetData.filter(u => {
-        const matchCat = cat === "ALL" || u.category === cat;
-        const matchText = !q || u.name.toLowerCase().includes(q) || Object.values(u.sched).some(v => String(v).toLowerCase().includes(q));
-        if (!matchCat || !matchText) return false;
-        if (statusCat === "ALL") return true;
-
-        const blocks = buildContinuousBlocks(u);
-        if (statusCat === "AVAILABLE") {
-          return dates.some(d => {
-            const st = classifyScheduleRealTime(u.sched[d] || "", d, d, simTodayIso);
-            return st.code === "AVAILABLE";
-          });
-        }
-        return blocks.some(b => classifyScheduleRealTime(b.raw, b.startDate, b.endDate, simTodayIso).code === statusCat);
+        if (!matchesCategoryFilter(u, cat, simTodayIso)) return false;
+        if (!q) return true;
+        if (u.name.toLowerCase().includes(q)) return true;
+        return Object.values(u.sched).some(v => {
+          const e = parseSchedEntry(v);
+          return e && (e.text.toLowerCase().includes(q) || e.category.toLowerCase().includes(q));
+        });
       });
 
       const todayIndex = dates.indexOf(simTodayIso);
@@ -1434,8 +1487,14 @@
       const windowStartObj = parseIsoLocal(dates[0]), windowEndObj = parseIsoLocal(dates[dates.length - 1]);
       filtered.forEach(u => {
         const blocks = buildContinuousBlocks(u);
+        const todaySt = getUnitActiveBadgeToday(u, simTodayIso);
         html += `<div class="flex items-center"><div class="stream-sticky-unit px-3 py-2 border-b border-slate-800/70">
-          <div class="text-xs font-semibold text-white truncate">${u.name}</div><div class="text-[10px] text-slate-400">${u.id} • ${u.category}</div></div>
+          <div class="text-xs font-semibold text-white truncate">${u.name}</div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-[10px] text-slate-400">${u.id}</span>
+            <span class="text-[9px] px-1.5 py-0.2 rounded-full ${todaySt.pill}">${todaySt.badge}</span>
+          </div>
+        </div>
           <div onclick="handleTrackClick(event, '${u.id}')" class="stream-track-lane" style="width: ${totalTrackPx}px;">
           ${nowLineLeft >= 0 ? `<div class="stream-now-line" style="left: ${nowLineLeft}px;"></div>` : ""}`;
         blocks.forEach(b => {
@@ -1446,10 +1505,9 @@
           const startIdx = Math.round((visStart - windowStartObj) / 86400000);
           const spanDays = Math.round((visEnd - visStart) / 86400000) + 1;
           const leftPx = startIdx * streamDayWidth + 4, widthPx = Math.max(44, spanDays * streamDayWidth - 8);
-          const status = classifyScheduleRealTime(b.raw, b.startDate, b.endDate, simTodayIso);
-          const dimmed = statusCat !== "ALL" && statusCat !== "AVAILABLE" && status.code !== statusCat ? "opacity-30" : "";
-          html += `<div onclick="event.stopPropagation(); openDetailModal('${u.id}', '${b.startDate}', '${b.endDate}')" class="stream-capsule ${status.css} ${dimmed}" style="left: ${leftPx}px; width: ${widthPx}px;">
-            <span class="font-semibold truncate">${b.raw} (${b.daysCount}H)</span>
+          const status = classifyScheduleRealTime(b, b.startDate, b.endDate, simTodayIso);
+          html += `<div onclick="event.stopPropagation(); openDetailModal('${u.id}', '${b.startDate}', '${b.endDate}')" class="stream-capsule ${status.css}" style="left: ${leftPx}px; width: ${widthPx}px;">
+            <span class="font-semibold truncate">${b.text} (${b.daysCount}H)</span>
             <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-black/30 whitespace-nowrap">${status.badge}</span></div>`;
         });
         html += `</div></div>`;
@@ -1472,9 +1530,9 @@
       for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
         const iso = toIsoLocal(d);
         if (ignoreUnitId === unitObj.id && ignoreStart && ignoreEnd && iso >= ignoreStart && iso <= ignoreEnd) continue;
-        const existing = unitObj.sched[iso];
-        if (existing && !existing.toLowerCase().includes("kancel")) {
-          return `Jadwal bentrok pada ${iso}: unit ${unitObj.name} sudah terisi "${existing}".`;
+        const existing = parseSchedEntry(unitObj.sched[iso]);
+        if (existing) {
+          return `Jadwal bentrok pada ${iso}: unit ${unitObj.name} sudah terisi "${existing.text}".`;
         }
       }
       return null;
@@ -1484,11 +1542,10 @@
       const u = fleetData.find(x => x.id === unitId);
       activeSlotContext = { unitId, date: dateStr };
       document.getElementById("slotModalTitle").textContent = `Jalur Kosong: ${u.name}`;
-      document.getElementById("slotModalSubtitle").textContent = `Kategori: ${u.category} • Tanggal: ${dateStr}`;
+      document.getElementById("slotModalSubtitle").textContent = `Tanggal diklik: ${dateStr}`;
       document.getElementById("newStartDate").value = dateStr;
       document.getElementById("newEndDate").value = dateStr;
-      document.getElementById("newCategorySelect").value = u.category;
-      populatePicByCategory(u.category);
+      document.getElementById("newCategorySelect").value = "AUTO";
       document.getElementById("reschedTargetStart").value = dateStr;
       document.getElementById("reschedTargetEnd").value = dateStr;
       const sel = document.getElementById("reschedSourceSelect");
@@ -1496,7 +1553,7 @@
       fleetData.forEach(unit => buildContinuousBlocks(unit).forEach(b => {
         const opt = document.createElement("option");
         opt.value = `${unit.id}|${b.startDate}|${b.endDate}`;
-        opt.textContent = `[${b.startDate} s/d ${b.endDate}] ${unit.name} — ${b.raw}`;
+        opt.textContent = `[${b.startDate} s/d ${b.endDate}] ${unit.name} — ${b.text}`;
         sel.appendChild(opt);
       }));
       switchSlotMode("new");
@@ -1517,13 +1574,19 @@
       const sIso = document.getElementById("newStartDate").value, eIso = document.getElementById("newEndDate").value;
       const conflict = checkRangeConflict(u, sIso, eIso);
       if (conflict) return alert(conflict);
-      const label = `${document.getElementById("newCustomerName").value.trim()}${document.getElementById("newPicCode").value} ${document.getElementById("newDriverOpt").value} ${document.getElementById("newDurationType").value}`.trim();
-      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) u.sched[toIsoLocal(d)] = label;
+
+      const selectedCat = document.getElementById("newCategorySelect").value;
+      const label = `${document.getElementById("newCustomerName").value.trim()} ${document.getElementById("newDriverOpt").value} ${document.getElementById("newDurationType").value}`.trim();
+
+      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) {
+        u.sched[toIsoLocal(d)] = { text: label, category: selectedCat };
+      }
       saveFleetDB(fleetData);
       closeModal("slotModal");
       renderTimelineStream();
       renderDashboard();
-      pushToast("Jadwal Baru", `${u.name} (${sIso} s/d ${eIso}) → ${label}`);
+      const st = classifyScheduleRealTime({ text: label, category: selectedCat }, sIso, eIso, getSimTodayIso());
+      pushToast("Jadwal Baru", `${u.name} (${sIso} s/d ${eIso}) → ${label} [${st.badge}]`);
     }
 
     function submitRescheduleToSlot(event) {
@@ -1535,26 +1598,28 @@
       const sIso = document.getElementById("reschedTargetStart").value, eIso = document.getElementById("reschedTargetEnd").value;
       const conflict = checkRangeConflict(dstU, sIso, eIso, srcId, oldStart, oldEnd);
       if (conflict) return alert(conflict);
-      const text = srcU.sched[oldStart];
+      const entry = parseSchedEntry(srcU.sched[oldStart]);
       for (let d = parseIsoLocal(oldStart); d <= parseIsoLocal(oldEnd); d.setDate(d.getDate() + 1)) delete srcU.sched[toIsoLocal(d)];
-      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) dstU.sched[toIsoLocal(d)] = text;
+      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) dstU.sched[toIsoLocal(d)] = entry;
       saveFleetDB(fleetData);
       closeModal("slotModal");
       renderTimelineStream();
       renderDashboard();
-      pushToast("Reschedule Awal", `${text}: ${srcU.name} (${oldStart}) → ${dstU.name} (${sIso} s/d ${eIso})`);
+      pushToast("Reschedule Awal", `${entry.text}: ${srcU.name} (${oldStart}) → ${dstU.name} (${sIso} s/d ${eIso})`);
     }
 
     function openDetailModal(unitId, startIso, endIso) {
-      const u = fleetData.find(x => x.id === unitId), rawText = u.sched[startIso];
-      const st = classifyScheduleRealTime(rawText, startIso, endIso, getSimTodayIso());
-      activeDetailContext = { unitId, startIso, endIso, rawText };
+      const u = fleetData.find(x => x.id === unitId);
+      const entry = parseSchedEntry(u.sched[startIso]);
+      const st = classifyScheduleRealTime(entry, startIso, endIso, getSimTodayIso());
+      activeDetailContext = { unitId, startIso, endIso, entry };
       document.getElementById("detailInfoBox").innerHTML = `
         <div>Unit Armada: <strong class="text-white">${u.name}</strong></div>
         <div>Rentang Tanggal: <strong class="text-white">${startIso} s/d ${endIso}</strong></div>
-        <div>Penyewa / Ket: <strong class="text-indigo-300">${rawText}</strong></div>
-        <div>Kategori Jadwal: <strong class="text-emerald-300">${st.badge}</strong></div>`;
+        <div>Penyewa / Ket: <strong class="text-indigo-300">${entry.text}</strong></div>
+        <div>Kategori Aktif: <span class="px-2 py-0.5 rounded-full text-[11px] ${st.pill}">${st.badge}</span></div>`;
       document.getElementById("editTargetUnit").innerHTML = fleetData.map(x => `<option value="${x.id}" ${x.id === unitId ? "selected" : ""}>${x.name}</option>`).join("");
+      document.getElementById("editTargetCategory").value = entry.category || "AUTO";
       document.getElementById("editTargetStart").value = startIso;
       document.getElementById("editTargetEnd").value = endIso;
       document.getElementById("detailModal").classList.remove("hidden");
@@ -1562,33 +1627,34 @@
 
     function submitExistingReschedule(event) {
       event.preventDefault();
-      const { unitId, startIso, endIso, rawText } = activeDetailContext;
+      const { unitId, startIso, endIso, entry } = activeDetailContext;
       const oldU = fleetData.find(x => x.id === unitId), newU = fleetData.find(x => x.id === document.getElementById("editTargetUnit").value);
+      const newCat = document.getElementById("editTargetCategory").value;
       const sIso = document.getElementById("editTargetStart").value, eIso = document.getElementById("editTargetEnd").value;
       const conflict = checkRangeConflict(newU, sIso, eIso, oldU.id, startIso, endIso);
       if (conflict) return alert(conflict);
       for (let d = parseIsoLocal(startIso); d <= parseIsoLocal(endIso); d.setDate(d.getDate() + 1)) delete oldU.sched[toIsoLocal(d)];
-      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) newU.sched[toIsoLocal(d)] = rawText;
+      for (let d = parseIsoLocal(sIso); d <= parseIsoLocal(eIso); d.setDate(d.getDate() + 1)) newU.sched[toIsoLocal(d)] = { text: entry.text, category: newCat };
       saveFleetDB(fleetData);
       closeModal("detailModal");
       renderTimelineStream();
       renderDashboard();
-      pushToast("Schedule Ulang", `${rawText}: ${oldU.name} (${startIso}..${endIso}) → ${newU.name} (${sIso}..${eIso})`);
+      pushToast("Jadwal Diperbarui", `${entry.text}: ${oldU.name} → ${newU.name} (${sIso} s/d ${eIso})`);
     }
 
     function cancelSelectedSchedule() {
-      const { unitId, startIso, endIso, rawText } = activeDetailContext;
+      const { unitId, startIso, endIso, entry } = activeDetailContext;
       const u = fleetData.find(x => x.id === unitId);
       for (let d = parseIsoLocal(startIso); d <= parseIsoLocal(endIso); d.setDate(d.getDate() + 1)) delete u.sched[toIsoLocal(d)];
       saveFleetDB(fleetData);
       closeModal("detailModal");
       renderTimelineStream();
       renderDashboard();
-      pushToast("Jadwal Di-Cancel", `${u.name} (${startIso} s/d ${endIso}): "${rawText}" dibatalkan.`);
+      pushToast("Jadwal Di-Cancel", `${u.name} (${startIso} s/d ${endIso}): "${entry.text}" dibatalkan.`);
     }
 
     // =========================================================================
-    // 6. DASHBOARD REKAPAN, TOTAL PER BULAN & MANAJEMEN UNIT ARMADA
+    // 6. DASHBOARD REKAPAN SETIAP BULAN & MANAJEMEN UNIT ARMADA
     // =========================================================================
     function switchMainView(view) {
       if (view === "accounts" && (!currentUser || currentUser.role !== "Master Aplikasi")) {
@@ -1606,62 +1672,181 @@
       if (view === "accounts") renderAccountsTable();
     }
 
+    function selectDashboardMonth(monthNum) {
+      const sel = document.getElementById("recapMonthSelect");
+      if (!sel) return;
+      sel.value = sel.value === monthNum ? "ALL" : monthNum;
+      renderDashboard();
+    }
+
+    function getUnitMonthlyOrders(unitObj, yearStr, simTodayIso) {
+      const byMonth = {};
+      MONTH_NAMES_ID.forEach(m => { byMonth[m.num] = { orders: 0, days: 0, maintDays: 0 }; });
+
+      const blocks = buildContinuousBlocks(unitObj);
+      blocks.forEach(b => {
+        const st = classifyScheduleRealTime(b, b.startDate, b.endDate, simTodayIso);
+        const touchedMonths = new Set();
+        for (let d = parseIsoLocal(b.startDate); d <= parseIsoLocal(b.endDate); d.setDate(d.getDate() + 1)) {
+          const iso = toIsoLocal(d);
+          if (!iso.startsWith(yearStr + "-")) continue;
+          const mNum = iso.slice(5, 7);
+          if (!byMonth[mNum]) continue;
+          if (st.code === "MAINTENANCE") {
+            byMonth[mNum].maintDays += 1;
+          } else {
+            byMonth[mNum].days += 1;
+            touchedMonths.add(mNum);
+          }
+        }
+        touchedMonths.forEach(mNum => { byMonth[mNum].orders += 1; });
+      });
+
+      return byMonth;
+    }
+
     function renderDashboard() {
       const simTodayIso = getSimTodayIso();
       const isMaster = currentUser && currentUser.role === "Master Aplikasi";
-      const monthInput = document.getElementById("recapMonthInput");
-      const selectedMonth = (monthInput && monthInput.value) ? monthInput.value : simTodayIso.slice(0, 7);
+      const selectedYear = document.getElementById("recapYearSelect")?.value || simTodayIso.slice(0, 4);
+      const selectedMonth = document.getElementById("recapMonthSelect")?.value || "ALL";
+      const dashCat = document.getElementById("dashCategoryFilter")?.value || "ALL";
 
-      let booked = 0, avail = 0, maint = 0, totalMonthOrders = 0, totalMonthDays = 0;
-      const wrapper = document.getElementById("dashboardTableWrapper");
+      // Hitung total order & hari untuk ke-12 bulan
+      const globalMonthly = {};
+      MONTH_NAMES_ID.forEach(m => { globalMonthly[m.num] = { orders: 0, days: 0 }; });
 
-      if (fleetData.length === 0) {
-        document.getElementById("kpiTotal").textContent = "0";
-        document.getElementById("kpiBooked").textContent = "0";
-        document.getElementById("kpiAvailable").textContent = "0";
-        document.getElementById("kpiMaintenance").textContent = "0";
-        document.getElementById("monthlyOrderCount").textContent = "0";
-        document.getElementById("monthlyDaysCount").textContent = "0 hari";
-        wrapper.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Belum ada unit armada yang didaftarkan.</div>`;
-        return;
-      }
+      let booked = 0, avail = 0, maint = 0;
+      const unitMonthlyMap = {};
 
-      let rowsHtml = "";
       fleetData.forEach(u => {
-        const todaySt = classifyScheduleRealTime(u.sched[simTodayIso] || "", simTodayIso, simTodayIso, simTodayIso);
+        const todaySt = getUnitActiveBadgeToday(u, simTodayIso);
         if (todaySt.code === "AVAILABLE") avail++;
         else if (todaySt.code === "MAINTENANCE") maint++;
         else booked++;
 
-        const mStats = getMonthlyUnitStats(u, selectedMonth);
-        totalMonthOrders += mStats.orders;
-        totalMonthDays += mStats.days;
-
-        const blocks = buildContinuousBlocks(u);
-        const activeSummary = blocks.length
-          ? blocks.map(b => `${b.startDate.slice(5)} s/d ${b.endDate.slice(5)}: ${b.raw}`).join(" | ")
-          : "Belum ada jadwal";
-
-        rowsHtml += `<tr>
-          <td class="px-4 py-2.5 font-mono text-slate-400">${u.id}</td>
-          <td class="px-4 py-2.5 font-semibold text-white">${u.name}</td>
-          <td class="px-4 py-2.5">${u.category}</td>
-          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full bg-slate-800 text-indigo-300">${todaySt.badge}</span></td>
-          <td class="px-4 py-2.5 text-amber-300 font-semibold">${mStats.orders} order (${mStats.days} hr)</td>
-          <td class="px-4 py-2.5 text-slate-300 truncate max-w-xs">${activeSummary}</td>
-          <td class="px-4 py-2.5 text-right space-x-1">${isMaster ? `<button onclick="openUnitModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px]">Edit</button> <button onclick="deleteUnit('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px]">Hapus</button>` : "-"}</td>
-        </tr>`;
+        const mStats = getUnitMonthlyOrders(u, selectedYear, simTodayIso);
+        unitMonthlyMap[u.id] = mStats;
+        MONTH_NAMES_ID.forEach(m => {
+          globalMonthly[m.num].orders += mStats[m.num].orders;
+          globalMonthly[m.num].days += mStats[m.num].days;
+        });
       });
+
+      // Render 12 kartu bulan
+      const cardsGrid = document.getElementById("monthlyCardsGrid");
+      if (cardsGrid) {
+        cardsGrid.innerHTML = MONTH_NAMES_ID.map(m => {
+          const st = globalMonthly[m.num];
+          const isSelected = selectedMonth === m.num;
+          const hasOrders = st.orders > 0;
+          return `<button type="button" onclick="selectDashboardMonth('${m.num}')"
+            class="text-left p-2.5 rounded-xl border transition ${
+              isSelected
+                ? "bg-indigo-600/25 border-indigo-500 ring-1 ring-indigo-500"
+                : hasOrders
+                  ? "bg-slate-950 border-slate-700 hover:border-indigo-500/60"
+                  : "bg-slate-950/60 border-slate-800/80 hover:border-slate-700"
+            }">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold ${isSelected ? "text-indigo-300" : "text-slate-300"}">${m.full}</span>
+              <span class="text-[10px] text-slate-500">${selectedYear}</span>
+            </div>
+            <div class="mt-1 flex items-baseline justify-between">
+              <span class="text-sm font-bold ${hasOrders ? "text-amber-300" : "text-slate-500"}">${st.orders} order</span>
+              <span class="text-[10px] text-slate-400">${st.days} hari</span>
+            </div>
+          </button>`;
+        }).join("");
+      }
 
       document.getElementById("kpiTotal").textContent = fleetData.length;
       document.getElementById("kpiBooked").textContent = booked;
       document.getElementById("kpiAvailable").textContent = avail;
       document.getElementById("kpiMaintenance").textContent = maint;
-      document.getElementById("monthlyOrderCount").textContent = totalMonthOrders;
-      document.getElementById("monthlyDaysCount").textContent = `${totalMonthDays} hari`;
+
+      const wrapper = document.getElementById("dashboardTableWrapper");
+      const subEl = document.getElementById("recapTableSubtitle");
+      const monthLabel = selectedMonth === "ALL"
+        ? `Semua Bulan (${selectedYear})`
+        : `${MONTH_NAMES_ID.find(m => m.num === selectedMonth)?.full || selectedMonth} ${selectedYear}`;
+      if (subEl) subEl.textContent = `Periode: ${monthLabel} • Filter Kategori: ${dashCat === "ALL" ? "Semua Kategori" : dashCat}`;
+
+      if (fleetData.length === 0) {
+        wrapper.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Belum ada unit armada yang didaftarkan.</div>`;
+        return;
+      }
+
+      const filteredFleet = fleetData.filter(u => matchesCategoryFilter(u, dashCat, simTodayIso));
+      if (filteredFleet.length === 0) {
+        wrapper.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Tidak ada unit armada yang cocok dengan filter kategori "${dashCat}".</div>`;
+        return;
+      }
+
+      let rowsHtml = "";
+      filteredFleet.forEach(u => {
+        const todaySt = getUnitActiveBadgeToday(u, simTodayIso);
+        const mStats = unitMonthlyMap[u.id];
+
+        // Total order pada bulan yang dipilih (atau total 1 tahun jika ALL)
+        let periodOrders = 0, periodDays = 0;
+        if (selectedMonth === "ALL") {
+          MONTH_NAMES_ID.forEach(m => {
+            periodOrders += mStats[m.num].orders;
+            periodDays += mStats[m.num].days;
+          });
+        } else {
+          periodOrders = mStats[selectedMonth].orders;
+          periodDays = mStats[selectedMonth].days;
+        }
+
+        // Lencana sebaran per bulan agar langsung terlihat bulan apa saja ada order
+        const monthlyBadges = MONTH_NAMES_ID
+          .filter(m => mStats[m.num].orders > 0 || mStats[m.num].maintDays > 0)
+          .map(m => {
+            const info = mStats[m.num];
+            const highlight = selectedMonth === m.num ? "bg-indigo-600 text-white" : "bg-slate-800 text-amber-300";
+            return `<span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold mr-1 mb-1 ${highlight}">${m.short}: ${info.orders} ord (${info.days}h)</span>`;
+          }).join("") || `<span class="text-slate-500 text-[11px]">0 order di ${selectedYear}</span>`;
+
+        // Rincian jadwal (disaring sesuai bulan jika bulan spesifik dipilih)
+        const blocks = buildContinuousBlocks(u).filter(b => {
+          if (selectedMonth === "ALL") return b.startDate.startsWith(selectedYear) || b.endDate.startsWith(selectedYear);
+          const prefix = `${selectedYear}-${selectedMonth}`;
+          return b.startDate.startsWith(prefix) || b.endDate.startsWith(prefix);
+        });
+
+        const activeSummary = blocks.length
+          ? blocks.map(b => {
+              const st = classifyScheduleRealTime(b, b.startDate, b.endDate, simTodayIso);
+              return `<span class="inline-flex items-center gap-1 mr-2 mb-1">
+                <span class="px-1.5 py-0.2 rounded text-[9px] ${st.pill}">${st.badge}</span>
+                <span>${b.startDate.slice(5)} s/d ${b.endDate.slice(5)}: <strong class="text-white">${b.text}</strong></span>
+              </span>`;
+            }).join("")
+          : `<span class="text-slate-500">Tidak ada jadwal pada periode ini</span>`;
+
+        rowsHtml += `<tr>
+          <td class="px-4 py-2.5 font-mono text-slate-400 align-top">${u.id}</td>
+          <td class="px-4 py-2.5 font-semibold text-white align-top">${u.name}</td>
+          <td class="px-4 py-2.5 align-top"><span class="px-2 py-0.5 rounded-full text-[11px] ${todaySt.pill}">${todaySt.badge}</span></td>
+          <td class="px-4 py-2.5 text-amber-300 font-bold align-top whitespace-nowrap">${periodOrders} order <span class="text-slate-400 font-normal">(${periodDays} hr)</span></td>
+          <td class="px-4 py-2.5 align-top max-w-xs">${monthlyBadges}</td>
+          <td class="px-4 py-2.5 text-slate-300 align-top max-w-sm">${activeSummary}</td>
+          <td class="px-4 py-2.5 text-right space-x-1 align-top whitespace-nowrap">${isMaster ? `<button onclick="openUnitModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px]">Edit</button> <button onclick="deleteUnit('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px]">Hapus</button>` : "-"}</td>
+        </tr>`;
+      });
 
       wrapper.innerHTML = `<table class="w-full text-left text-xs"><thead class="bg-slate-950 text-slate-400 uppercase text-[11px]">
-        <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Unit Armada</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Status Hari Ini</th><th class="px-4 py-3">Total Bulan (${selectedMonth})</th><th class="px-4 py-3">Rincian Jadwal</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+        <tr>
+          <th class="px-4 py-3">Kode</th>
+          <th class="px-4 py-3">Unit Armada</th>
+          <th class="px-4 py-3">Kategori Hari Ini</th>
+          <th class="px-4 py-3">Total (${selectedMonth === "ALL" ? selectedYear : MONTH_NAMES_ID.find(m => m.num === selectedMonth)?.short})</th>
+          <th class="px-4 py-3">Sebaran Setiap Bulan (${selectedYear})</th>
+          <th class="px-4 py-3">Rincian Jadwal & Kategori</th>
+          <th class="px-4 py-3 text-right">Aksi</th>
+        </tr>
         </thead><tbody class="divide-y divide-slate-800">${rowsHtml}</tbody></table>`;
     }
 
@@ -1672,10 +1857,11 @@
         const u = fleetData.find(x => x.id === unitId);
         document.getElementById("unitModalTitle").textContent = `Edit Unit: ${u.name}`;
         document.getElementById("unitNameInput").value = u.name;
-        document.getElementById("unitCatInput").value = u.category;
+        document.getElementById("unitCatInput").value = normalizeCategoryName(u.category) === "AUTO" ? DEFAULT_UNIT_CATEGORY : normalizeCategoryName(u.category);
       } else {
         document.getElementById("unitModalTitle").textContent = "Tambah Unit Armada Baru";
         document.getElementById("unitNameInput").value = "";
+        document.getElementById("unitCatInput").value = DEFAULT_UNIT_CATEGORY;
       }
       document.getElementById("unitModal").classList.remove("hidden");
     }
